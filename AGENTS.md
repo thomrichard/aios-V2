@@ -89,9 +89,7 @@ Demande avant de supprimer ou d'écraser un fichier, de réécrire l'historique 
 
 Sur un serveur : tout ce qu'une session crée ou modifie y reste jusqu'au « valide » de l'utilisateur, sans commit ni envoi sur GitHub avant ; après le « valide », envoie avec `bash systeme/scripts/synchro.sh envoyer "<message>"`. La sauvegarde de nuit ne tourne pas sur un serveur : `systeme/routines.md`, « Sur un serveur ».
 
-Avant de dire « c'est fait », vérifie : relance le test ou relis le fichier. Dis-le si une tâche s'est interrompue. Avant un gros travail (plus de cinq minutes), préviens en une ligne.
-
-Une ligne de suivi (une tâche, une prochaine étape, une question en attente) décrit le réel. Avant de l'annoncer, vérifie à la source quand elle parle d'un outil ou d'un fichier ; quand c'est fait, ferme-la sans demander.
+Avant de dire « c'est fait », vérifie : relance le test ou relis le fichier. Dis-le si une tâche s'est interrompue. Avant un gros travail (plus de cinq minutes), préviens en une ligne. Une ligne de suivi (une tâche, une prochaine étape, une question en attente) décrit le réel. Avant de l'annoncer, vérifie à la source quand elle parle d'un outil ou d'un fichier ; quand c'est fait, ferme-la sans demander.
 
 ## Règles
 
