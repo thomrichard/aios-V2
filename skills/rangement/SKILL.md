@@ -13,6 +13,7 @@ Tu tournes la nuit, seul : tu ne poses aucune question et tu ne devines rien. Ce
 2. **Les questions.** Dans `bureau/questions.md` :
    - la « Réponse : » est remplie (l'utilisateur l'a écrite dans la journée) : applique la réponse avec `classer`, puis retire la question ;
    - sans réponse depuis plus de 14 jours (la date en tête de sa ligne) : applique sa proposition avec `classer`, si elle se défait (ranger, archiver, écrire une fiche, garder un texte tel quel), puis retire la question. Ne s'applique jamais seule une proposition qui supprime, installe, envoie, dépense, ou laisse l'élément dans l'inbox en attendant un geste de l'utilisateur : la question reste ;
+   - son fichier n'existe plus (le chemin en tête de sa ligne ne mène à rien : l'utilisateur l'a rangé ou supprimé lui-même) : retire la question, sans rien appliquer, et dis-le dans « Pour info » ;
    - les autres restent.
 3. **L'inbox.** Pour chaque élément, sauf `capture.md` et ceux qui sont encore dans `bureau/questions.md` :
    - texte brut, lien, PDF, vidéo, son → `fiche`, puis `classer` ;
@@ -38,3 +39,4 @@ Tu tournes la nuit, seul : tu ne poses aucune question et tu ne devines rien. Ce
 - 2026-11-14 · le point du jour donne le nombre de projets actifs, et les erreurs du vérificateur avec ses alertes · treize projets ouverts sans que rien ne le montre ; une erreur ne bloque plus la sauvegarde, elle doit donc se voir ici
 - 2026-11-14 · le point du jour tient en deux parties, « Ce qui t'attend » (5 lignes, triées) et « Pour info » ; plus de case « Lu » ni de journal recopié · la case n'était jamais cochée, et le journal brut noyait ce qui attendait
 - 2026-11-14 · les questions répondues s'appliquent la nuit, avant l'inbox ; une question sans réponse depuis plus de 14 jours s'applique seule, si sa proposition se défait · des questions attendaient sans fin, et l'inbox avec elles
+- 2026-11-29 · une question dont le fichier n'existe plus se retire seule · une question en attente portait sur un fichier déjà supprimé, et l'agent l'annonçait encore
