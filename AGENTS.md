@@ -91,6 +91,8 @@ Sur un serveur : tout ce qu'une session crée ou modifie y reste jusqu'au « val
 
 Avant de dire « c'est fait », vérifie : relance le test ou relis le fichier. Dis-le si une tâche s'est interrompue. Avant un gros travail (plus de cinq minutes), préviens en une ligne.
 
+Une ligne de suivi (une tâche, une prochaine étape, une question en attente) décrit le réel. Avant de l'annoncer, vérifie à la source quand elle parle d'un outil ou d'un fichier ; quand c'est fait, ferme-la sans demander.
+
 ## Règles
 
 1. Deux sauts au plus : ce fichier, puis un routeur ou un index, puis le fichier.
