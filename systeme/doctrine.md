@@ -45,6 +45,7 @@ La place exacte d'un fichier se déduit de son en-tête : colonne « Chemin » d
 | Un profil d'installation | `inbox/`, puis `archives/inbox/` une fois installé |
 | Un entretien (`grill-me`) | `journal/entretiens/<sujet>-AA-MM.md` |
 | Le bilan d'une session (`bilan`) | la partie « Historique » de `projets/<slug>.md` (les 3 derniers) ; les plus anciens : `archives/historique/<slug>.md` |
+| Un plugin partagé : son code, ses modèles, ses skills | `plugins/<nom>/`, décrit par son `PLUGIN.md` ; il garde ses propres règles (pas d'en-tête, pas d'`_index.md`). Une fois branché, ce qu'il crée vit à sa place dans le workspace |
 | Le code d'un tiers (l'interface de Jay) | `interface/`, avec sa licence ; il garde ses propres règles (pas d'en-tête, pas d'`_index.md`) |
 | Un élément de l'inbox déjà traité | `archives/inbox/AAAA-MM/` |
 | Un point du jour vieux de plus de 7 jours | `archives/bureau/` |
@@ -57,7 +58,11 @@ Le socle garde le cœur : les fiches et leurs en-têtes, les deux portes (inbox 
 - L'interface les lance depuis une page à vignettes (à construire) : une vignette par plugin, avec un lien vers lui ; un plugin pas encore installé reste visible, grisé.
 - Un plugin est personnel (il sert un seul workspace et y reste) ou partagé (il se publie, et d'autres le branchent).
 - Une nouvelle fonction naît en plugin. Ce qui vit déjà dans un workspace migre quand on y touche.
-- Le contrat d'un plugin (où il vit, comment il se déclare, comment on le branche) s'écrira avec le premier plugin partagé.
+- Le contrat d'un plugin partagé :
+  - **Où il vit** : `plugins/<nom>/`, dans le socle. Il arrive avec `git pull socle main`, mais dort tant qu'on ne le branche pas : `index.py` et `verifier.py` ne lisent pas `plugins/`, qui garde ses propres règles (pas d'en-tête, pas d'`_index.md`).
+  - **Comment il se déclare** : `plugins/<nom>/PLUGIN.md`, avec un en-tête `name` et `description` (comme une skill), ce qu'il ajoute et où, puis deux parties, « Brancher » et « Débrancher ». S'il a des questions d'installation : `plugins/<nom>/questions.md`.
+  - **Comment on le branche** : « branche le plugin <nom> » ; l'agent suit « Brancher ». Il copie les modèles du plugin à leur place sans écraser ce qui existe, relie ses skills (`skills/<skill>`, un lien vers `plugins/<nom>/skills/<skill>`), ajoute ses types dans la section « Ce workspace » de `systeme/metadonnees.md`, pose ses questions, puis lance `index.py` et `verifier.py`. « Débrancher » fait l'inverse ; ses fichiers partent dans `archives/`, rien ne se supprime.
+  - La skill `installation` propose les plugins de `plugins/` et pose les questions de ceux qu'on branche. Premier plugin partagé : `plugins/okr/`.
 
 ## En-tête
 

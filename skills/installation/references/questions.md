@@ -6,6 +6,8 @@ Deux façons de s'en servir :
 - **Avant l'installation** (par exemple pour préparer un atelier) : les réponses remplissent le gabarit `profil.md`, qu'on dépose ensuite dans `inbox/`.
 - **Pendant l'installation** : seulement les questions restées sans réponse, et chaque réponse s'écrit là où elle fait foi.
 
+Après la Q13, les plugins : pour chacun de `plugins/<nom>/PLUGIN.md`, dis en une ligne ce qu'il apporte et demande s'il le veut. Si oui, pose aussi ses questions (`plugins/<nom>/questions.md`), et note les réponses dans la partie « Plugins » du profil.
+
 Pour la Q5, explique d'abord les mots domaine, type et statut, puis propose des domaines d'après la réponse à la Q3, et leurs types d'après ce que la personne y produit (`catalogue.md`).
 
 | # | Bloc | Question | Où l'écrire |

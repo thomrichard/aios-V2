@@ -59,6 +59,10 @@ Rempli avec `grill-me` et la liste `skills/installation/references/questions.md`
 
 ### Q13 · L'adresse de mon dépôt privé, pour la sauvegarde de nuit
 
+## Plugins (facultatif)
+
+Les plugins que je veux brancher, et mes réponses à leurs questions (`plugins/<nom>/questions.md`). Par exemple, le plugin `okr` : mes trois cibles de l'année, et mes OKR du trimestre.
+
 ## En plus (facultatif) · Règles déjà fixées
 
 Une ligne par règle (ce qui vaut pour tout ton travail), avec son pourquoi. Elles iront dans `journal/regles.md`.

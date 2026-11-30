@@ -127,7 +127,7 @@ def obligatoire(regle, type_):
 def controler_domaines():
     """Chaque domaine réglé dans systeme/metadonnees.md a son routeur, chaque routeur a son domaine,
     et AGENTS.md garde les balises de ses blocs générés (carte des domaines, projets actifs ; les cibles de l'année
-    seulement si domaines/operations/okr.md existe, un module hors du socle)."""
+    seulement si domaines/operations/okr.md existe : le plugin okr)."""
     noms = [nom for nom, _ in domaines()]
     for nom in noms:
         if not os.path.exists(chemin("routers", f"{nom}.md")):
