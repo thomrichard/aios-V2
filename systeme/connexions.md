@@ -13,3 +13,7 @@ Méthode : `outil officiel`, `CLI`, `API` ou `MCP`. Commande : le mot tapé pour
 
 | Outil | Méthode | Pourquoi | Agents | Testé le | Commande |
 |---|---|---|---|---|---|
+
+## À brancher
+
+Les outils que tu utilises chaque semaine, notés à l'installation (Q11), pas encore branchés : une ligne chacun, `- <outil> · <à quoi il te sert>`. Quand l'un est branché et testé, il passe dans le tableau et sort d'ici.

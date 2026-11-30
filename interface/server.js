@@ -949,7 +949,7 @@ function projectStatuses(root) {
     if (c.includes('Statuts') && c.includes('Fin')) { cols = { s: c.indexOf('Statuts'), f: c.indexOf('Fin') }; continue; }
     if (cols && c[0] === 'projet') return { statuts: c[cols.s].split(',').map(s => s.trim()).filter(Boolean), fin: c[cols.f].split(',').map(s => s.trim()).filter(Boolean) };
   }
-  return { statuts: ['actif', 'bloque', 'clos', 'abandonne'], fin: ['clos', 'abandonne'] };
+  return { statuts: ['actif', 'bloque', 'en-pause', 'clos', 'abandonne'], fin: ['clos', 'abandonne'] };
 }
 const projectCache = new Map();
 function projectOf(root, f) {

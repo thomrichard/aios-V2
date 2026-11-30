@@ -45,7 +45,7 @@ Un fichier `a-valider`, ou de type `livrable`, s'affiche dans `outbox/index.html
 
 | Type | Ce que c'est | Statuts | Fin | Chemin |
 |---|---|---|---|---|
-| projet | Un chantier avec une fin : son pilotage (échéance, prochaine étape, tâches) | actif, bloque, clos, abandonne | clos, abandonne | `projets/<slug>.md` |
+| projet | Un chantier avec une fin : son pilotage (échéance, prochaine étape, tâches) | actif, bloque, en-pause, clos, abandonne | clos, abandonne | `projets/<slug>.md` |
 | processus | Une suite de skills qui revient | a-construire, actif, clos | clos | `processus/<slug>.md` |
 | okr | Les objectifs et résultats clés du trimestre | en-cours, clos | clos | `domaines/<domaine>/<slug>.md` |
 | tableau | Une vue d'ensemble tenue à jour, comme les revenus | en-cours, clos | clos | `domaines/<domaine>/<slug>.md` |
