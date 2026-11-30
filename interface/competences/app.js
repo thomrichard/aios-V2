@@ -65,7 +65,7 @@
     t.remove(); return ok;
   }
   async function copieCommande(cmd) {
-    toast(await copier(cmd) ? 'Copié : « ' + cmd + ' ». Colle-le dans ton agent.' : 'Copie impossible ici : tape « ' + cmd + ' » dans ton agent.');
+    toast(await copier(cmd) ? 'Copié : « ' + cmd + ' ». Colle-le dans Claude Code, ouvert dans le dossier de ton AIOS.' : 'Copie impossible ici : tape « ' + cmd + ' » dans Claude Code, ouvert dans le dossier de ton AIOS.');
   }
   function montreVide(titre, texte) {
     $('vide').hidden = false; $('catalogue').hidden = true; $('entretien').hidden = true;
@@ -231,7 +231,7 @@
     $('repos').innerHTML = tete('03', 'Au repos', 'rien depuis 30 jours') + (!d.mesure ? '<p class="vide-col">L’usage n’est pas mesuré : impossible de dire ce qui dort. Voir <code>interface/USAGE.md</code>.</p>' : repos.length ? [...repos].sort((a, b) => !!S.gardes[a.id] - !!S.gardes[b.id] || a.id.localeCompare(b.id)).map(s => `<article class="fiche-e${S.gardes[s.id] ? ' pale' : ''}">
       <div class="fiche-e-tete"><button type="button" class="lien-skill" data-voir="${esc(s.id)}">/${esc(s.id)}</button><span class="droite">${s.usage && s.usage.der ? esc(depuis(s.usage.der)) : 'aucune trace'}</span></div>
       <p class="pale">${S.gardes[s.id] ? 'Gardée : elle sert peu, mais elle sert.' : s.sert.length ? 'Pas lancée depuis 30 jours, mais un process ou une routine l’appelle.' : 'Pas lancée depuis 30 jours, et rien ne l’appelle.'}</p>
-      <div class="actions"><button type="button" class="btn" data-garde="${esc(s.id)}">${S.gardes[s.id] ? 'Revoir' : 'Garder'}</button>${s.origine === 'perso' ? `<button type="button" class="btn discret" data-copier="Archive la skill ${esc(s.id)} : déplace skills/${esc(s.id)}/ dans archives/skills/${esc(s.id)}/, puis relance index.py et verifier.py." title="Copie la demande à coller dans ton agent">Archiver</button>` : ''}</div>
+      <div class="actions"><button type="button" class="btn" data-garde="${esc(s.id)}">${S.gardes[s.id] ? 'Revoir' : 'Garder'}</button>${s.origine === 'perso' ? `<button type="button" class="btn discret" data-copier="Archive la skill ${esc(s.id)} : déplace skills/${esc(s.id)}/ dans archives/skills/${esc(s.id)}/, puis relance index.py et verifier.py." title="Copie la demande à coller dans Claude Code, ouvert dans le dossier de ton AIOS">Archiver</button>` : ''}</div>
     </article>`).join('') : '<p class="vide-col">Toutes tes skills ont servi ces 30 derniers jours.</p>');
 
     /* the journals end to end: one line per change, the skills that share it together */
