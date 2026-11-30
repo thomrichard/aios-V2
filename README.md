@@ -37,6 +37,12 @@ Le reste est rangé pour l'IA. Tu n'as jamais besoin de l'ouvrir.
 
 Le reste (skills deck, agenda, e-mails, stats) se branche avec les guides de `interface/`. Nos changements au kit sont dans `interface/MODIFS.md`.
 
+## Les plugins
+
+Le socle garde le cœur. Le reste se branche au choix : chaque plugin vit dans `plugins/<nom>/` et dort tant qu'on ne le branche pas. Son `PLUGIN.md` dit ce qu'il ajoute, comment le brancher et comment l'enlever. Il suffit de dire à l'agent « branche le plugin <nom> » ou « débranche le plugin <nom> ». L'installation te les propose.
+
+- `okr` : tes trois cibles de l'année, sous les yeux de l'agent, et tes OKR du trimestre, avec la skill `okr-grill`.
+
 ## Comment l'IA s'y retrouve
 
 1. `AGENTS.md` est la seule source : règles, carte des domaines, projets actifs. `CLAUDE.md` ne fait que l'importer ; `.gemini/settings.json` le désigne à Gemini CLI. La carte, elle, est recopiée depuis `systeme/metadonnees.md`, où se règlent les domaines : changer un domaine là-bas met à jour tous les agents. Les projets actifs sont recopiés depuis l'en-tête des fichiers de `projets/`.

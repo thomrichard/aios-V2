@@ -54,6 +54,7 @@ Une décision vaut pour un projet : elle vit dans sa fiche, partie « Décisions
 | Un inventaire ou un statut | l'`_index.md` du dossier |
 | Tous les fichiers d'un type ou d'un projet, tous domaines confondus | `vues/<type>.md`, `vues/projet-<slug>.md` (générés ; la liste : `vues/_index.md`) |
 | Une image ou un média | l'`_images.md` du dossier |
+| Un plugin à brancher (les OKR, par exemple) | `plugins/<nom>/PLUGIN.md` |
 | Une préférence, une correction déjà donnée | `memory/MEMORY.md` |
 | Un concept, une source | `savoir/_index.md` |
 | Qui fait foi, où va quoi | `systeme/doctrine.md` |

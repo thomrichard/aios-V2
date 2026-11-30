@@ -304,3 +304,9 @@ Les choix qui ont façonné le socle, et leur pourquoi. Une entrée par décisio
 - **Décision.** Plus de fichier `okr.md`, plus de type `okr`, plus de section Objectifs dans `AGENTS.md`, plus de questions 5 et 6 à l'installation (les questions passent de 15 à 13). Les OKR reviendront en module. `index.py` recopie encore les cibles si un `domaines/operations/okr.md` existe : un AIOS qui les a déjà les garde.
 - **Pourquoi.** L'AIOS sert aussi pour du perso, et la méthode OKR ne plaît pas à tout le monde.
 - **Écarté.** Garder les trois cibles de l'année dans le cœur, comme filtre de l'agent, et ne sortir que le trimestre.
+
+## 2026-11-30 · Le contrat des plugins, et les OKR en premier plugin
+
+- **Décision.** Un plugin partagé vit dans `plugins/<nom>/`, dans le socle, et dort tant qu'on ne le branche pas. Il se déclare dans `PLUGIN.md` (ce qu'il ajoute, « Brancher », « Débrancher ») ; l'agent suit ces étapes comme une skill. Ses skills se relient par un lien `skills/<skill>` ; ses types vont dans « Ce workspace » ; débrancher range ses fichiers dans `archives/`. L'installation propose les plugins et pose leurs questions. Le premier : `plugins/okr/`, qui remet ce que la sortie des OKR avait retiré (le fichier, le type et sa vue, la section Objectifs d'`AGENTS.md`, les 2 questions), plus la skill `okr-grill`.
+- **Pourquoi.** Les OKR ne plaisent pas à tout le monde, mais ceux qui s'en servent doivent pouvoir les garder. Un AIOS qui a déjà un `okr.md` se branche sans rien perdre : chaque étape vérifie d'abord ce qui existe.
+- **Écarté.** Un script `plugins.py` (brancher, débrancher, état), comme `routines.py` : il viendra avec deux ou trois plugins. Un dépôt par plugin : un deuxième clone pour chaque membre, pour un seul plugin.

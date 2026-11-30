@@ -1,6 +1,6 @@
 ---
 name: installation
-description: Installe et personnalise l'AIOS. Reprend le profil déposé dans inbox/ s'il existe, pose avec grill-me les questions imposées qui restent, remplit AGENTS.md (identité, domaines), crée les routeurs, puis vérifie le workspace. À lancer une fois après le clonage, ou pour refaire la personnalisation. Déclencheurs : « installe l'AIOS », « installation », « personnalise mon AIOS ».
+description: Installe et personnalise l'AIOS. Reprend le profil déposé dans inbox/ s'il existe, pose avec grill-me les questions imposées qui restent, remplit AGENTS.md (identité, domaines), crée les routeurs, propose les plugins (les OKR, par exemple), puis vérifie le workspace. À lancer une fois après le clonage, ou pour refaire la personnalisation. Déclencheurs : « installe l'AIOS », « installation », « personnalise mon AIOS ».
 metadata:
   famille: systeme
 ---
@@ -44,8 +44,9 @@ metadata:
 6. Rappelle de laisser vide le `CLAUDE.md` global de la machine.
 7. L'interface : si `node --version` donne 18 ou plus, lance `node interface/refresh/run.mjs`, puis propose `python3 systeme/scripts/interface.py installer` pour la garder allumée ; sinon, dis comment installer Node.
 8. Les routines : montre-les (`python3 systeme/scripts/routines.py etat`) et propose d'allumer celles qui entretiennent l'AIOS la nuit : `python3 systeme/scripts/routines.py installer rangement validation-de-nuit alerte-des-routines`, plus `sauvegarde-de-nuit` s'il a donné un dépôt privé (Q13). Sur un serveur (Q10), remplace `sauvegarde-de-nuit` par `synchro-serveur`, propose un `CMD_CLAUDE` sans demande de permission et le jeton longue durée (`.env.example`), et dis-lui que rien n'y part sans son « valide » (`systeme/routines.md`, « Sur un serveur »). L'alerte des routines prévient le matin quand l'une d'elles a échoué ou n'a pas tourné. Allume-les après son oui seulement. Dis-lui qu'un ordinateur éteint ou endormi les lance à son réveil.
-9. Termine par un résumé : ce qui est rempli, ce qui reste « À définir », et les routines en place. Note le passage dans `journal/log.md` : `- AAAA-MM-JJ · processus installation | <le nom de l'agent, les domaines>`.
-10. Si le profil était un ancien AIOS (son `CLAUDE.md`, son dossier), propose de reprendre le reste avec la skill `migration` : règles, mémoire, projets, skills, fichiers. Ne la lance qu'après son oui.
+9. Les plugins : pour chaque `plugins/<nom>/PLUGIN.md`, dis en une ligne ce qu'il apporte (sa `description`) et propose de le brancher. Après son oui, suis sa partie « Brancher », questions comprises (reprends les réponses du profil, partie « Plugins »).
+10. Termine par un résumé : ce qui est rempli, ce qui reste « À définir », les plugins branchés et les routines en place. Note le passage dans `journal/log.md` : `- AAAA-MM-JJ · processus installation | <le nom de l'agent, les domaines>`.
+11. Si le profil était un ancien AIOS (son `CLAUDE.md`, son dossier), propose de reprendre le reste avec la skill `migration` : règles, mémoire, projets, skills, fichiers. Ne la lance qu'après son oui.
 
 ## Garde-fous
 - Propose avant de demander : pour les domaines et les types, une suggestion expliquée en mots simples, à garder, renommer ou retirer. Les types partent de ce que la personne dit produire (Q5), pas du nom du domaine (`references/catalogue.md`).
@@ -73,4 +74,5 @@ metadata:
 - 2026-11-14 · l'alerte des routines s'allume avec les routines de nuit · une sauvegarde bloquée sept nuits de suite n'avait été vue par personne
 - 2026-11-24 · à la fin, propose `migration` quand le profil vient d'un ancien AIOS · l'installation n'en reprend que le profil
 - 2026-11-30 · les OKR sortent du socle (plus de Q5 ni de Q6, les questions passent de 15 à 13) · l'AIOS sert aussi pour du perso, et la méthode OKR ne plaît pas à tout le monde ; elle reviendra en module
+- 2026-11-30 · étape 9, les plugins : la skill propose ceux de `plugins/` et pose leurs questions · les OKR reviennent en plugin, au choix
 - 2026-11-30 · les 14 points de l'essai sur un AIOS fictif : types tirés de ce que la personne produit, statut `en-pause` pour un projet, `.env` réglé avant la vérification, une place pour les outils à brancher et pour une routine sans skill, interdits en mémoire seulement · une installation sans personne pour répondre butait sur ces trous
