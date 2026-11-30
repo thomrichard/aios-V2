@@ -16,6 +16,12 @@ for d in .claude .agents; do
     ln -s ../skills "$lien"
   fi
 done
-# Windows : Git verrait la jonction à la place du fichier texte ; on lui dit de ne pas y toucher.
-[ -n "$windows" ] && git update-index --skip-worktree .claude/skills .agents/skills 2>/dev/null
+# Windows : Git verrait la jonction à la place du fichier texte, et ramasserait les skills à travers elle.
+# On lui dit de ne pas y toucher, et d'ignorer ce qu'elle contient.
+if [ -n "$windows" ] && [ -d .git ]; then
+  git update-index --skip-worktree .claude/skills .agents/skills 2>/dev/null
+  for m in /.claude/skills/ /.agents/skills/; do
+    grep -qxF "$m" .git/info/exclude 2>/dev/null || echo "$m" >> .git/info/exclude
+  done
+fi
 echo "Liens en place : .claude/skills et .agents/skills pointent vers skills/"

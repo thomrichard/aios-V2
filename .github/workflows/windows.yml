@@ -33,6 +33,9 @@ jobs:
           test -f .claude/skills/installation/SKILL.md && echo "skill installation visible"
           echo "git status :"; git status --short | head -20
           git add -A && echo "git add -A, indexé :" && git diff --cached --stat | tail -3
+          git reset -q
+          python systeme/scripts/index.py
+          echo "diff après index.py :"; git diff --stat; git diff | head -40 | cat -A | cut -c1-160
           python systeme/scripts/verifier.py
           echo "relance de liens.sh :"; sh systeme/scripts/liens.sh
       - name: Liens
