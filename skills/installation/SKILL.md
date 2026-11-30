@@ -8,7 +8,8 @@ metadata:
 
 ## Avant tout
 1. Lis `README.md` et `AGENTS.md`.
-2. Vérifie les liens `.claude/skills` et `.agents/skills` ; s'ils manquent, lance `systeme/scripts/liens.sh`.
+2. Vérifie les liens `.claude/skills` et `.agents/skills` : ce doivent être des dossiers. S'ils manquent, ou si ce sont de simples fichiers texte (Git les dépose ainsi sous Windows), lance `sh systeme/scripts/liens.sh`.
+   Sous Windows, `python3` s'appelle souvent `python` ou `py` : prends celui qui répond, pour tous les scripts.
 3. Si `.env` manque, copie `.env.example` en `.env`.
 4. Si le distant `origin` est encore le socle (l'adresse du `README.md`), renomme-le `socle` : on ne pousse jamais dans le socle.
 5. Le profil : celui que l'utilisateur t'a donné (un chemin, une pièce jointe), que tu copies dans `inbox/` ; sinon un fichier de `inbox/` dont l'en-tête dit `type: profil` (gabarit : `references/profil.md`).
@@ -42,8 +43,8 @@ metadata:
    - s'il a donné un dépôt privé (Q13), ajoute-le comme distant : `git remote add prive <adresse>`. La routine « Sauvegarde de nuit » y poussera une fois en place.
 5. Lance `systeme/scripts/index.py`, puis `systeme/scripts/verifier.py`, jusqu'à « Tout est en ordre ».
 6. Rappelle de laisser vide le `CLAUDE.md` global de la machine.
-7. L'interface : si `node --version` donne 18 ou plus, lance `node interface/refresh/run.mjs`, puis propose `python3 systeme/scripts/interface.py installer` pour la garder allumée ; sinon, dis comment installer Node.
-8. Les routines : montre-les (`python3 systeme/scripts/routines.py etat`) et propose d'allumer celles qui entretiennent l'AIOS la nuit : `python3 systeme/scripts/routines.py installer rangement validation-de-nuit alerte-des-routines`, plus `sauvegarde-de-nuit` s'il a donné un dépôt privé (Q13). Sur un serveur (Q10), remplace `sauvegarde-de-nuit` par `synchro-serveur`, propose un `CMD_CLAUDE` sans demande de permission et le jeton longue durée (`.env.example`), et dis-lui que rien n'y part sans son « valide » (`systeme/routines.md`, « Sur un serveur »). L'alerte des routines prévient le matin quand l'une d'elles a échoué ou n'a pas tourné. Allume-les après son oui seulement. Dis-lui qu'un ordinateur éteint ou endormi les lance à son réveil.
+7. L'interface : si `node --version` donne 18 ou plus, lance `node interface/refresh/run.mjs`, puis propose `python3 systeme/scripts/interface.py installer` pour la garder allumée (Mac, Linux et Windows) ; sinon, dis comment installer Node. Si le système réserve le port 50000 (Windows, avec Hyper-V, WSL ou Docker), l'interface prend un port libre : donne l'adresse que le script affiche.
+8. Les routines : montre-les (`python3 systeme/scripts/routines.py etat`) et propose d'allumer celles qui entretiennent l'AIOS la nuit : `python3 systeme/scripts/routines.py installer rangement validation-de-nuit alerte-des-routines`, plus `sauvegarde-de-nuit` s'il a donné un dépôt privé (Q13). Sur un serveur (Q10), remplace `sauvegarde-de-nuit` par `synchro-serveur`, propose un `CMD_CLAUDE` sans demande de permission et le jeton longue durée (`.env.example`), et dis-lui que rien n'y part sans son « valide » (`systeme/routines.md`, « Sur un serveur »). L'alerte des routines prévient le matin quand l'une d'elles a échoué ou n'a pas tourné. Allume-les après son oui seulement. Dis-lui qu'un ordinateur éteint ou endormi les lance à son réveil. Sous Windows, `routines.py` ne les installe pas encore : dis-le.
 9. Les plugins : pour chaque `plugins/<nom>/PLUGIN.md`, dis en une ligne ce qu'il apporte (sa `description`) et propose de le brancher. Après son oui, suis sa partie « Brancher », questions comprises (reprends les réponses du profil, partie « Plugins »).
 10. Termine par un résumé : ce qui est rempli, ce qui reste « À définir », les plugins branchés et les routines en place. Note le passage dans `journal/log.md` : `- AAAA-MM-JJ · processus installation | <le nom de l'agent, les domaines>`.
 11. Si le profil était un ancien AIOS (son `CLAUDE.md`, son dossier), propose de reprendre le reste avec la skill `migration` : règles, mémoire, projets, skills, fichiers. Ne la lance qu'après son oui.
@@ -75,4 +76,5 @@ metadata:
 - 2026-11-24 · à la fin, propose `migration` quand le profil vient d'un ancien AIOS · l'installation n'en reprend que le profil
 - 2026-11-30 · les OKR sortent du socle (plus de Q5 ni de Q6, les questions passent de 15 à 13) · l'AIOS sert aussi pour du perso, et la méthode OKR ne plaît pas à tout le monde ; elle reviendra en module
 - 2026-11-30 · étape 9, les plugins : la skill propose ceux de `plugins/` et pose leurs questions · les OKR reviennent en plugin, au choix
+- 2026-11-30 · Windows : liens des skills en jonctions, interface gardée allumée, `python` à la place de `python3`, routines pas encore · des membres du Club sont sous Windows
 - 2026-11-30 · les 14 points de l'essai sur un AIOS fictif : types tirés de ce que la personne produit, statut `en-pause` pour un projet, `.env` réglé avant la vérification, une place pour les outils à brancher et pour une routine sans skill, interdits en mémoire seulement · une installation sans personne pour répondre butait sur ces trous

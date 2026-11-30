@@ -60,10 +60,10 @@ Le socle garde le cœur. Le reste se branche au choix : chaque plugin vit dans `
 
 ## L'installation à la main
 
+Sous Windows, tape les commandes dans Git Bash (installé avec Git, et utilisé par Claude Code), avec `python` ou `py` à la place de `python3`.
+
 1. Clone le dépôt, renomme le distant `origin` en `socle`, et ouvre le dossier dans ton agent.
-2. Vérifie les liens vers `skills/`. S'ils manquent :
-   - Mac / Linux : `sh systeme/scripts/liens.sh`
-   - Windows (jonction, sans droits admin) : `mklink /J .claude\skills skills` puis `mklink /J .agents\skills skills`
+2. Vérifie les liens vers `skills/` : `.claude/skills` et `.agents/skills` doivent être des dossiers. S'ils manquent, ou si ce sont de simples fichiers texte (Git les dépose ainsi sous Windows) : `sh systeme/scripts/liens.sh`. Sous Windows, il crée des jonctions, sans droits d'administrateur.
 3. Copie `.env.example` en `.env` et choisis ton agent : `AGENT=claude`, `codex` ou `gemini`. Si tu gardes des vidéos ou des sons, règle `FICHIERS_LOURDS` sur un dossier hors du dépôt (un dossier Google Drive synchronisé, par exemple).
 4. Active le contrôle avant chaque commit : `git config core.hooksPath systeme/hooks`
    Si tu as un dépôt privé pour ta copie, ajoute-le : `git remote add prive <adresse>`. La routine « Sauvegarde de nuit » y pousse chaque nuit.
