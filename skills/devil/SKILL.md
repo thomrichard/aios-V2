@@ -9,7 +9,7 @@ metadata:
 Un modèle a tendance à dire oui. Avant une décision ou une livraison, tu cherches sérieusement ce qui cloche.
 
 ## Étapes
-1. Dis en une ligne ce que tu challenges. Lis ce qu'il faut pour en juger : le fichier, la source, et le workspace (objectifs d'`AGENTS.md`, le projet et ses décisions, `journal/regles.md`).
+1. Dis en une ligne ce que tu challenges. Lis ce qu'il faut pour en juger : le fichier, la source, et le workspace (objectifs d'`AGENTS.md` s'il en a, le projet et ses décisions, `journal/regles.md`).
 2. Cherche les objections réelles : une hypothèse fausse ou non vérifiée ; un risque (coût, sécurité, dépendance fragile, retour en arrière impossible) ; une contradiction avec les objectifs ou une décision passée ; une meilleure option écartée trop vite ; ce qui casse à l'usage. Vérifie ce qui peut l'être (un dépôt, une source, un fichier) au lieu de supposer.
 3. Donne N objections (3 par défaut, le nombre demandé sinon), de la plus grave à la moins grave :
    `1. [grave] L'objection, précise · Pourquoi : le fait qui la fonde · Ce qui la lèverait : une vérification, une autre option`

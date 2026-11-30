@@ -12,7 +12,7 @@ Une grande partie de l'activité, qui dure. Chacun a son routeur `routers/<domai
 
 | Domaine | Ce qu'il couvre |
 |---|---|
-| operations | Pilotage (OKR, revue hebdo, revenus), admin et finances, et l'AIOS comme outil de travail (connecteurs, routines, skills) |
+| operations | Pilotage (revue hebdo, revenus), admin et finances, et l'AIOS comme outil de travail (connecteurs, routines, skills) |
 
 ## Champs
 
@@ -47,7 +47,6 @@ Un fichier `a-valider`, ou de type `livrable`, s'affiche dans `outbox/index.html
 |---|---|---|---|---|
 | projet | Un chantier avec une fin : son pilotage (échéance, prochaine étape, tâches) | actif, bloque, en-pause, clos, abandonne | clos, abandonne | `projets/<slug>.md` |
 | processus | Une suite de skills qui revient | a-construire, actif, clos | clos | `processus/<slug>.md` |
-| okr | Les objectifs et résultats clés du trimestre | en-cours, clos | clos | `domaines/<domaine>/<slug>.md` |
 | tableau | Une vue d'ensemble tenue à jour, comme les revenus | en-cours, clos | clos | `domaines/<domaine>/<slug>.md` |
 | livrable | Ce qu'on remet à quelqu'un, texte ou visuel | en-cours, a-valider, clos | clos | `domaines/<domaine>/<slug>.md` |
 | compte-rendu | Ce qui s'est dit et décidé dans une réunion | en-cours, a-valider, clos | clos | `domaines/<domaine>/<slug>-<date>.md` |

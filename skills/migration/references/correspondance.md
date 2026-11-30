@@ -22,7 +22,7 @@ Ne reprends jamais les fichiers `INSTRUCTIONS.md` ni les index écrits à la mai
 
 ## 1. Profil
 
-C'est le travail d'`installation`, pas le tien. Vérifie seulement qu'il est fait : la section Qui d'`AGENTS.md`, les cibles dans `domaines/operations/okr.md`, les interdits d'`anti-ia.md` en souvenirs `feedback_`. Ce qui manque : relance `installation` sur les questions restées « À définir ».
+C'est le travail d'`installation`, pas le tien. Vérifie seulement qu'il est fait : la section Qui d'`AGENTS.md`, les interdits d'`anti-ia.md` en souvenirs `feedback_`. Ce qui manque : relance `installation` sur les questions restées « À définir ».
 
 ## 2. Règles
 

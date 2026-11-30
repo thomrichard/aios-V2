@@ -1,6 +1,6 @@
 ---
 name: installation
-description: Installe et personnalise l'AIOS. Reprend le profil déposé dans inbox/ s'il existe, pose avec grill-me les questions imposées qui restent, remplit AGENTS.md (identité, domaines) et les objectifs dans okr.md, crée les routeurs, puis vérifie le workspace. À lancer une fois après le clonage, ou pour refaire la personnalisation. Déclencheurs : « installe l'AIOS », « installation », « personnalise mon AIOS ».
+description: Installe et personnalise l'AIOS. Reprend le profil déposé dans inbox/ s'il existe, pose avec grill-me les questions imposées qui restent, remplit AGENTS.md (identité, domaines), crée les routeurs, puis vérifie le workspace. À lancer une fois après le clonage, ou pour refaire la personnalisation. Déclencheurs : « installe l'AIOS », « installation », « personnalise mon AIOS ».
 metadata:
   famille: systeme
 ---
@@ -19,9 +19,9 @@ metadata:
 - La section facultative « Règles déjà fixées » (« Décisions déjà prises » dans un ancien profil) va dans `journal/regles.md`.
 
 ## Où vont certaines réponses
-- **Ce qu'il ne doit jamais écrire (Q4) et ne jamais faire (Q13)** : un souvenir `feedback_` chacun dans `memory/`, que la section Qui d'`AGENTS.md` fait relire avant d'écrire. Une règle de travail (« Règles déjà fixées ») va dans `journal/regles.md`. Une même consigne ne s'écrit qu'à un endroit : si elle dit comment écrire ou parler, la mémoire ; si elle dit comment travailler, les règles.
-- **Les outils (Q11)** : une ligne chacun dans la partie « À brancher » de `systeme/connexions.md`. Le tableau, lui, ne prend qu'un outil branché et testé.
-- **Une routine voulue (Q12)** : sa ligne dans `systeme/routines.md`, état `à construire`. Si sa skill n'existe pas encore, mets `—` dans les colonnes Skill et Commande (le nom de la routine vient alors de la colonne Routine), et propose de créer la skill plus tard.
+- **Ce qu'il ne doit jamais écrire (Q4) et ne jamais faire (Q11)** : un souvenir `feedback_` chacun dans `memory/`, que la section Qui d'`AGENTS.md` fait relire avant d'écrire. Une règle de travail (« Règles déjà fixées ») va dans `journal/regles.md`. Une même consigne ne s'écrit qu'à un endroit : si elle dit comment écrire ou parler, la mémoire ; si elle dit comment travailler, les règles.
+- **Les outils (Q9)** : une ligne chacun dans la partie « À brancher » de `systeme/connexions.md`. Le tableau, lui, ne prend qu'un outil branché et testé.
+- **Une routine voulue (Q10)** : sa ligne dans `systeme/routines.md`, état `à construire`. Si sa skill n'existe pas encore, mets `—` dans les colonnes Skill et Commande (le nom de la routine vient alors de la colonne Routine), et propose de créer la skill plus tard.
 
 ## Sans profil
 - Lance `grill-me` avec la liste imposée `references/questions.md` : chaque bloc devient une branche.
@@ -34,26 +34,25 @@ metadata:
 2. Un fichier par projet en cours (gabarit `systeme/gabarits/projet.md`) ; `index.py` l'ajoute aux projets actifs d'`AGENTS.md`.
    Un projet mis de côté exprès prend le statut `en-pause` (`bloque`, c'est quand quelque chose l'empêche d'avancer) ; sa date de reprise va dans `prochaine_etape` : « En pause jusqu'au <date>. À la reprise : <…> ».
    Sans échéance, retire la ligne `echeance` : un champ date ne prend jamais « À définir ».
-   Les cibles de l'année vont dans la partie « Cibles de l'année » de `domaines/operations/okr.md`, jamais dans `AGENTS.md` : `index.py` les y recopie. Le trimestre va dans sa ligne « Trimestre », ses objectifs dessous.
 3. Le profil part dans `archives/inbox/AAAA-MM/`, le mois d'aujourd'hui.
 4. `.env` et Git, sans lire `.env` (`grep '^AGENT=' .env` suffit pour vérifier une ligne) :
-   - la ligne `AGENT=<claude, codex ou gemini>` (Q10) : ajoute-la si elle manque, corrige-la si elle diffère ;
-   - si l'utilisateur a donné un dossier pour ses vidéos et ses sons (Q14), ajoute `FICHIERS_LOURDS=<chemin>` à la fin : `verifier.py` contrôle que le dossier existe et que l'IA peut y écrire ;
+   - la ligne `AGENT=<claude, codex ou gemini>` (Q8) : ajoute-la si elle manque, corrige-la si elle diffère ;
+   - si l'utilisateur a donné un dossier pour ses vidéos et ses sons (Q12), ajoute `FICHIERS_LOURDS=<chemin>` à la fin : `verifier.py` contrôle que le dossier existe et que l'IA peut y écrire ;
    - active le contrôle avant chaque commit : `git config core.hooksPath systeme/hooks` ;
-   - s'il a donné un dépôt privé (Q15), ajoute-le comme distant : `git remote add prive <adresse>`. La routine « Sauvegarde de nuit » y poussera une fois en place.
+   - s'il a donné un dépôt privé (Q13), ajoute-le comme distant : `git remote add prive <adresse>`. La routine « Sauvegarde de nuit » y poussera une fois en place.
 5. Lance `systeme/scripts/index.py`, puis `systeme/scripts/verifier.py`, jusqu'à « Tout est en ordre ».
 6. Rappelle de laisser vide le `CLAUDE.md` global de la machine.
 7. L'interface : si `node --version` donne 18 ou plus, lance `node interface/refresh/run.mjs`, puis propose `python3 systeme/scripts/interface.py installer` pour la garder allumée ; sinon, dis comment installer Node.
-8. Les routines : montre-les (`python3 systeme/scripts/routines.py etat`) et propose d'allumer celles qui entretiennent l'AIOS la nuit : `python3 systeme/scripts/routines.py installer rangement validation-de-nuit alerte-des-routines`, plus `sauvegarde-de-nuit` s'il a donné un dépôt privé (Q15). Sur un serveur (Q12), remplace `sauvegarde-de-nuit` par `synchro-serveur`, propose un `CMD_CLAUDE` sans demande de permission et le jeton longue durée (`.env.example`), et dis-lui que rien n'y part sans son « valide » (`systeme/routines.md`, « Sur un serveur »). L'alerte des routines prévient le matin quand l'une d'elles a échoué ou n'a pas tourné. Allume-les après son oui seulement. Dis-lui qu'un ordinateur éteint ou endormi les lance à son réveil.
+8. Les routines : montre-les (`python3 systeme/scripts/routines.py etat`) et propose d'allumer celles qui entretiennent l'AIOS la nuit : `python3 systeme/scripts/routines.py installer rangement validation-de-nuit alerte-des-routines`, plus `sauvegarde-de-nuit` s'il a donné un dépôt privé (Q13). Sur un serveur (Q10), remplace `sauvegarde-de-nuit` par `synchro-serveur`, propose un `CMD_CLAUDE` sans demande de permission et le jeton longue durée (`.env.example`), et dis-lui que rien n'y part sans son « valide » (`systeme/routines.md`, « Sur un serveur »). L'alerte des routines prévient le matin quand l'une d'elles a échoué ou n'a pas tourné. Allume-les après son oui seulement. Dis-lui qu'un ordinateur éteint ou endormi les lance à son réveil.
 9. Termine par un résumé : ce qui est rempli, ce qui reste « À définir », et les routines en place. Note le passage dans `journal/log.md` : `- AAAA-MM-JJ · processus installation | <le nom de l'agent, les domaines>`.
 10. Si le profil était un ancien AIOS (son `CLAUDE.md`, son dossier), propose de reprendre le reste avec la skill `migration` : règles, mémoire, projets, skills, fichiers. Ne la lance qu'après son oui.
 
 ## Garde-fous
-- Propose avant de demander : pour les domaines et les types, une suggestion expliquée en mots simples, à garder, renommer ou retirer. Les types partent de ce que la personne dit produire (Q7), pas du nom du domaine (`references/catalogue.md`).
+- Propose avant de demander : pour les domaines et les types, une suggestion expliquée en mots simples, à garder, renommer ou retirer. Les types partent de ce que la personne dit produire (Q5), pas du nom du domaine (`references/catalogue.md`).
 - Si une section est déjà remplie, montre-la et demande s'il faut la garder.
 - Une réponse « je ne sais pas » s'écrit « À définir » ; elle reviendra dans le point du jour.
 - Ne demande jamais une clé d'API dans le chat : indique de la coller dans `.env`.
-- N'écris rien de personnel hors de `AGENTS.md` (Qui), `memory/`, `routers/`, `projets/`, `domaines/`, `journal/`, la section « Ce workspace » de `systeme/metadonnees.md`, les lignes de routines de `systeme/routines.md` (Q12) et la partie « À brancher » de `systeme/connexions.md` (Q11).
+- N'écris rien de personnel hors de `AGENTS.md` (Qui), `memory/`, `routers/`, `projets/`, `domaines/`, `journal/`, la section « Ce workspace » de `systeme/metadonnees.md`, les lignes de routines de `systeme/routines.md` (Q10) et la partie « À brancher » de `systeme/connexions.md` (Q9).
 - Ne branche aucun outil pendant l'installation : note-le seulement. Les routines ne s'allument qu'à l'étape 8, après son oui.
 
 ## Journal des changements
@@ -73,4 +72,5 @@ metadata:
 - 2026-11-13 · à la fin, propose d'allumer les routines de nuit avec routines.py · un AIOS neuf qui s'entretient seul dès le premier soir
 - 2026-11-14 · l'alerte des routines s'allume avec les routines de nuit · une sauvegarde bloquée sept nuits de suite n'avait été vue par personne
 - 2026-11-24 · à la fin, propose `migration` quand le profil vient d'un ancien AIOS · l'installation n'en reprend que le profil
+- 2026-11-30 · les OKR sortent du socle (plus de Q5 ni de Q6, les questions passent de 15 à 13) · l'AIOS sert aussi pour du perso, et la méthode OKR ne plaît pas à tout le monde ; elle reviendra en module
 - 2026-11-30 · les 14 points de l'essai sur un AIOS fictif : types tirés de ce que la personne produit, statut `en-pause` pour un projet, `.env` réglé avant la vérification, une place pour les outils à brancher et pour une routine sans skill, interdits en mémoire seulement · une installation sans personne pour répondre butait sur ces trous

@@ -149,7 +149,7 @@ La vraie routine de nuit a tourné sur un faux AIOS : deux domaines, six éléme
 
 ### 1. Préparer son profil, avec grill-me
 
-Avant un atelier, chacun prépare son profil. La skill `grill-me` pose une liste de quinze questions imposées, une à la fois, avec à chaque fois une réponse proposée à confirmer ou corriger. Les blocs : identité (le nom et le rôle de ton agent, qui tu es, comment il doit te parler : tu ou vous, le tutoiement par défaut), objectifs (tes trois cibles de l'année, tes objectifs du trimestre), domaines et revenus, projets en cours, outils, routines, mémoire, fichiers lourds, et sauvegarde (l'adresse de ton dépôt privé, s'il y en a un : l'installation l'ajoute comme distant `prive`).
+Avant un atelier, chacun prépare son profil. La skill `grill-me` pose une liste de treize questions imposées, une à la fois, avec à chaque fois une réponse proposée à confirmer ou corriger. Les blocs : identité (le nom et le rôle de ton agent, qui tu es, comment il doit te parler : tu ou vous, le tutoiement par défaut), objectifs (tes trois cibles de l'année, tes objectifs du trimestre), domaines et revenus, projets en cours, outils, routines, mémoire, fichiers lourds, et sauvegarde (l'adresse de ton dépôt privé, s'il y en a un : l'installation l'ajoute comme distant `prive`).
 
 Chaque réponse est notée au fur et à mesure dans une fiche. Une question sans réponse s'écrit « À définir » : elle reviendra plus tard dans le point du jour. À la fin, on obtient un profil rempli. Sans dépôt sous la main, on peut donner les trois fichiers de `skills/installation/references/` à n'importe quel Claude.
 
@@ -387,7 +387,7 @@ C'est le principe 8 (« dans le doute, l'IA demande ») appliqué à un widget. 
 
 | Je veux régler… | Où | Ce qui suit tout seul |
 |---|---|---|
-| Qui je suis, mon agent, le ton, mes objectifs de l'année | `AGENTS.md` (sections Qui et Objectifs) | tous les agents, à chaque échange |
+| Qui je suis, mon agent, le ton | `AGENTS.md` (section Qui) | tous les agents, à chaque échange |
 | Mes domaines, mes types, leurs statuts, leur place, les champs d'en-tête | `systeme/metadonnees.md`, ou l'onglet Réglages de l'interface | la carte d'`AGENTS.md`, l'interface, le vérificateur, le rangement |
 | Mes projets | un fichier par projet dans `projets/` | la liste des projets actifs d'`AGENTS.md` |
 | Mes routines (horaire, type, plafond, état) | `systeme/routines.md`, ou l'onglet Routines de l'interface | l'interface (onglet Routines) ; le planificateur, une fois la routine réinstallée |

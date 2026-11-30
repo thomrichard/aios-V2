@@ -298,3 +298,9 @@ Les choix qui ont façonné le socle, et leur pourquoi. Une entrée par décisio
 - **Décision.** Un projet a cinq statuts : actif, bloque, en-pause, clos, abandonne. `en-pause`, c'est un projet mis de côté exprès ; sa date de reprise va dans la prochaine étape. Il reste dans les projets actifs d'`AGENTS.md`, et l'onglet Projets le montre en gris. La skill `installation` tire aussi les types de ce que la personne produit, et non plus du nom du domaine.
 - **Pourquoi.** Un essai d'installation sur un AIOS fictif mettait une pause voulue en `bloque` : une pause n'est pas un blocage, et chacun a des projets en pause. Le même essai donnait le type `proposition` à une coach qui n'en écrit pas, et rien pour ses bilans.
 - **Écarté.** Laisser chacun ajouter le statut dans l'onglet Réglages : il ne modifie pas un type du socle, et l'installation passe avant qu'on le connaisse. Garder le catalogue par domaine en demandant « il te manque un type ? ».
+
+## 2026-11-30 · Les OKR sortent du socle
+
+- **Décision.** Plus de fichier `okr.md`, plus de type `okr`, plus de section Objectifs dans `AGENTS.md`, plus de questions 5 et 6 à l'installation (les questions passent de 15 à 13). Les OKR reviendront en module. `index.py` recopie encore les cibles si un `domaines/operations/okr.md` existe : un AIOS qui les a déjà les garde.
+- **Pourquoi.** L'AIOS sert aussi pour du perso, et la méthode OKR ne plaît pas à tout le monde.
+- **Écarté.** Garder les trois cibles de l'année dans le cœur, comme filtre de l'agent, et ne sortir que le trimestre.

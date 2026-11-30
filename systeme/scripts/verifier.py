@@ -126,7 +126,8 @@ def obligatoire(regle, type_):
 
 def controler_domaines():
     """Chaque domaine réglé dans systeme/metadonnees.md a son routeur, chaque routeur a son domaine,
-    et AGENTS.md garde les balises de ses blocs générés (cibles de l'année, carte des domaines, projets actifs)."""
+    et AGENTS.md garde les balises de ses blocs générés (carte des domaines, projets actifs ; les cibles de l'année
+    seulement si domaines/operations/okr.md existe, un module hors du socle)."""
     noms = [nom for nom, _ in domaines()]
     for nom in noms:
         if not os.path.exists(chemin("routers", f"{nom}.md")):
@@ -138,9 +139,10 @@ def controler_domaines():
                 avertissements.append(f"routers/{fichier} : domaine absent de systeme/metadonnees.md")
     if os.path.exists(chemin("AGENTS.md")):
         texte = "\n".join(lignes_de("AGENTS.md"))
-        for bloc, debut, fin in (("les cibles de l'année", DEBUT_CIBLES, FIN_CIBLES),
-                                 ("la carte des domaines", DEBUT_CARTE, FIN_CARTE),
-                                 ("les projets actifs", DEBUT_PROJETS, FIN_PROJETS)):
+        blocs = [("la carte des domaines", DEBUT_CARTE, FIN_CARTE), ("les projets actifs", DEBUT_PROJETS, FIN_PROJETS)]
+        if os.path.exists(chemin("domaines", "operations", "okr.md")):
+            blocs.insert(0, ("les cibles de l'année", DEBUT_CIBLES, FIN_CIBLES))
+        for bloc, debut, fin in blocs:
             if debut not in texte or fin not in texte:
                 avertissements.append(f"AGENTS.md a perdu les balises de {bloc} : ce bloc n'est plus généré")
 
