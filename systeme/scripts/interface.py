@@ -11,11 +11,14 @@ Usage : python3 systeme/scripts/interface.py installer | retirer | etat [--essai
   etat      : dit si l'interface répond, et si le démarrage automatique est en place
   --essai   : affiche ce qui serait écrit, sans rien faire
 """
+import errno
 import json
 import os
 import platform
 import plistlib
+import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -42,6 +45,46 @@ def port():
             return int(json.load(f).get("port", 50000))
     except (OSError, ValueError):
         return 50000
+
+
+def etat_port(p):
+    """libre, occupe (l'interface tourne peut-être déjà) ou bloque (réservé par le système)."""
+    s = socket.socket()
+    try:
+        s.bind(("127.0.0.1", p))
+        return "libre"
+    except OSError as e:
+        return "bloque" if e.errno == errno.EACCES or getattr(e, "winerror", None) == 10013 else "occupe"
+    finally:
+        s.close()
+
+
+def verifier_ports(essai):
+    """Windows réserve parfois des plages de ports (Hyper-V, WSL, Docker), et 50000 peut y tomber :
+    l'interface ne démarrerait jamais. On passe alors sur une paire de ports libres."""
+    chemin = os.path.join(INTERFACE, "os-config.json")
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            texte = f.read()
+        cfg = json.loads(texte)
+    except (OSError, ValueError):
+        return
+    p, b = int(cfg.get("port", 50000)), int(cfg.get("brainPort", 50201))
+    if etat_port(p) != "bloque" and etat_port(b) != "bloque":
+        return
+    for q in (8650, 8750, 8850, 18650, 28650):
+        if etat_port(q) == "libre" and etat_port(q + 1) == "libre":
+            break
+    else:
+        sys.exit(f"Le système réserve le port {p}, et aucun port de secours n'est libre : "
+                 "choisis-en un dans interface/os-config.json (champs port et brainPort).")
+    print(f"Le système réserve le port {p} (Hyper-V, WSL ou Docker, souvent) : l'interface passe sur le port {q}.")
+    if essai:
+        return
+    texte = re.sub(r'("port"\s*:\s*)\d+', rf"\g<1>{q}", texte, count=1)
+    texte = re.sub(r'("brainPort"\s*:\s*)\d+', rf"\g<1>{q + 1}", texte, count=1)
+    with open(chemin, "w", encoding="utf-8", newline="") as f:
+        f.write(texte)
 
 
 def repond():
@@ -247,6 +290,7 @@ def main():
         return 1
     if not essai:
         os.makedirs(os.path.dirname(JOURNAL), exist_ok=True)
+    verifier_ports(essai)
     {"Darwin": installer_mac, "Linux": installer_linux, "Windows": installer_windows}[systeme()](essai)
     if essai:
         return 0

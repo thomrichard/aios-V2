@@ -53,6 +53,8 @@ jobs:
         run: python systeme/scripts/verifier.py
       - name: git status après index
         run: git status --short | head -30
+      - name: Ports réservés par Windows
+        run: netsh int ipv4 show excludedportrange protocol=tcp
       - name: Interface, installer
         run: python systeme/scripts/interface.py installer
       - name: Interface, état
@@ -83,6 +85,14 @@ jobs:
           sleep 3
           python systeme/scripts/interface.py etat || true
           tasklist //FI "IMAGENAME eq node.exe"
+      - name: Port 50000 réservé par le système
+        run: |
+          git checkout -- interface/os-config.json
+          MSYS_NO_PATHCONV=1 netsh int ipv4 add excludedportrange protocol=tcp startport=50000 numberofports=1 || echo "déjà réservé"
+          python systeme/scripts/interface.py installer
+          grep -n '"port"\|"brainPort"' interface/os-config.json
+          python systeme/scripts/interface.py etat
+          python systeme/scripts/interface.py retirer
       - name: Journal
         if: always()
         run: cat interface/os-runs/serveur.log || true
