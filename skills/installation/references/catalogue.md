@@ -1,6 +1,12 @@
 # Catalogue : des domaines et des types à proposer
 
-Des suggestions, pas une liste imposée : on choisit plus facilement qu'on ne part de zéro. Propose ce qui colle à ce que l'utilisateur a dit de son métier (Q3), puis laisse-le garder, renommer, retirer ou ajouter.
+Des suggestions, pas une liste imposée : on choisit plus facilement qu'on ne part de zéro. Propose les domaines d'après son métier (Q3), puis laisse-le garder, renommer, retirer ou ajouter.
+
+Les types partent de ce qu'il produit, pas du nom du domaine. Pour chaque domaine, reprends ce qu'il a dit y produire (Q7) :
+- une chose qui a un type dans ce catalogue : propose ce type (une coach qui fait des lives : `evenement`, même si son domaine s'appelle « produits ») ;
+- une chose sans type ici : invente-le, avec des statuts simples, par exemple `en-cours, a-valider, clos` (une coach qui fait des bilans et des plans alimentaires : `bilan`, `plan-alimentaire`) ;
+- un type du catalogue qui ne colle à rien de ce qu'il produit : ne le propose pas (pas de `proposition` à qui n'en écrit pas).
+La colonne « Types à proposer » ci-dessous n'est qu'un exemple de départ.
 
 Ce qu'il retient s'écrit dans la section « Ce workspace » de `systeme/metadonnees.md` : les domaines, puis les types et leurs statuts. `index.py` recopie ensuite les domaines dans la carte d'`AGENTS.md`. Le domaine `operations` et les types de la base (projet, livrable, compte-rendu…) y sont déjà : ne les recopie pas.
 
@@ -37,7 +43,7 @@ Explique chaque mot en une phrase, avec un exemple :
 | annonce | Un message à la communauté | sujet, en-cours, publie | publie | `domaines/<domaine>/<slug>-<date>.md` |
 | note | Une note perso qui dure | en-cours, clos | clos | `domaines/<domaine>/<slug>.md` |
 
-Avec le type `video`, propose aussi ces champs : ils notent une vidéo dans l'onglet Vidéos. Le score se calcule si le domaine a un fichier `score-videos.md` (les poids).
+Avec le type `video`, ces champs notent une idée de vidéo avant de la tourner, pour l'onglet Vidéos (un module, hors du menu par défaut). Ne les propose qu'à qui prépare des vidéos longues (YouTube, par exemple) et veut choisir laquelle faire ; pour des reels ou des shorts, le type seul suffit. Le score se calcule si le domaine a un fichier `score-videos.md` (les poids).
 
 | Champ | Ce qu'il dit | Format | Obligatoire pour |
 |---|---|---|---|

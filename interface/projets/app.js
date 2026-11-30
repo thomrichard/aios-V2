@@ -114,7 +114,7 @@
     const tri = (a, b) => rang(a) - rang(b) || String(a.echeance || '9999').localeCompare(String(b.echeance || '9999')) || a.titre.localeCompare(b.titre, 'fr');
     const vivants = S.liste.filter(vivant).sort(tri), finis = S.liste.filter(p => !vivant(p)).sort((a, b) => String(b.maj).localeCompare(String(a.maj)));
     const item = p => {
-      const point = !vivant(p) ? '' : p.statut === 'bloque' ? 'bloque' : 'vivant', av = p.avancement ?? null, ech = echeanceTexte(p);
+      const point = !vivant(p) || p.statut === 'en-pause' ? '' : p.statut === 'bloque' ? 'bloque' : 'vivant', av = p.avancement ?? null, ech = echeanceTexte(p);
       return `<button type="button" class="proj" data-path="${esc(p.path)}" aria-current="${S.cur && S.cur.path === p.path}" title="${esc(p.titre + (p.statut ? ' · ' + p.statut : ''))}">
         <span class="proj-haut"><i class="proj-point ${point}"></i><span class="proj-init" aria-hidden="true">${esc((p.titre || '?').trim()[0] || '?')}</span><span class="proj-nom">${esc(p.titre)}</span></span>
         <span class="proj-bas"><span class="proj-barre"><i style="width:${av ?? 0}%"></i></span><span>${av === null ? '—' : av + ' %'}</span>${ech ? `<span>${esc(ech)}</span>` : p.statut && p.statut !== S.statuts[0] ? `<span>${esc(p.statut)}</span>` : ''}</span>
@@ -172,7 +172,7 @@
     $('enregistre').textContent = h.maj ? '· modifié le ' + long(h.maj) : '';
     const statuts = S.statuts.includes(h.statut) || !h.statut ? S.statuts : [...S.statuts, h.statut];
     $('statut').innerHTML = statuts.map(s => `<option value="${esc(s)}"${s === h.statut ? ' selected' : ''}>${esc(s)}</option>`).join('');
-    $('statut').className = 'pastille ' + (S.fin.includes(h.statut) ? '' : h.statut === 'bloque' ? 'attention' : 'ok');
+    $('statut').className = 'pastille ' + (S.fin.includes(h.statut) || h.statut === 'en-pause' ? '' : h.statut === 'bloque' ? 'attention' : 'ok');
     $('domaine').textContent = h.domaine || 'sans domaine';
     $('echeance').value = DATE_RE.test(h.echeance || '') ? h.echeance : '';
     $('titre').textContent = p.titre || c.slug;

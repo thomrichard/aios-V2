@@ -198,18 +198,21 @@ def ligne_cron(prefixe, r):
 
 
 def autre_aios_linux(prefixe, r):
+    """Le dossier de l'autre AIOS à qui appartient déjà cette ligne de la crontab, ou None."""
     marque = f"# {prefixe}.{r['id']}"
     for l in crontab():
         if l.endswith(marque) and f"cd {shlex.quote(RACINE)} " not in l:
-            return l
+            m = re.search(r"\bcd ('[^']*'|\S+) ", l)
+            return (shlex.split(m.group(1))[0] if m else None) or "dossier inconnu"
     return None
 
 
 def installer_linux(prefixe, r, essai):
     calendrier(r["cron"])  # même contrôle que sur Mac
     marque = f"# {prefixe}.{r['id']}"
-    if autre_aios_linux(prefixe, r):
-        raise ValueError(f"la ligne {marque} de ta crontab appartient à un autre AIOS : choisis un autre début de nom avec --prefixe")
+    autre = autre_aios_linux(prefixe, r)
+    if autre:
+        raise ValueError(f"la ligne {marque} de ta crontab appartient à un autre AIOS ({autre}) : choisis un autre début de nom avec --prefixe")
     nouvelle = ligne_cron(prefixe, r)
     if essai:
         print(f"Ajouterait à ta crontab :\n{nouvelle}")
@@ -220,8 +223,9 @@ def installer_linux(prefixe, r, essai):
 
 def retirer_linux(prefixe, r, essai):
     marque = f"# {prefixe}.{r['id']}"
-    if autre_aios_linux(prefixe, r):
-        raise ValueError(f"la ligne {marque} de ta crontab appartient à un autre AIOS : je n'y touche pas")
+    autre = autre_aios_linux(prefixe, r)
+    if autre:
+        raise ValueError(f"la ligne {marque} de ta crontab appartient à un autre AIOS ({autre}) : je n'y touche pas")
     if essai:
         print(f"Retirerait de ta crontab la ligne {marque}")
         return
@@ -229,8 +233,9 @@ def retirer_linux(prefixe, r, essai):
 
 
 def en_place_linux(prefixe, r):
-    if autre_aios_linux(prefixe, r):
-        return "prise par un autre AIOS"
+    autre = autre_aios_linux(prefixe, r)
+    if autre:
+        return f"prise par un autre AIOS ({autre})"
     return "en place" if any(l.endswith(f"# {prefixe}.{r['id']}") for l in crontab()) else "absente"
 
 
@@ -262,9 +267,14 @@ def choisir(noms, toutes):
 def etat(prefixe):
     mac = systeme() == "Darwin"
     print("Routines de systeme/routines.md :")
+    prise = False
     for r in routines():
         ici = (en_place_mac if mac else en_place_linux)(prefixe, r)
+        prise = prise or ici.startswith("prise par")
         print(f"  {r['id']:<22} {r['cron']:<16} tableau : {r['etat']:<13} machine : {ici}")
+    if prise:
+        print("« prise par un autre AIOS » : un autre AIOS de cette machine (son dossier entre parenthèses) a déjà cette routine "
+              "sous ce nom. Pour avoir aussi la tienne, installe-la avec un autre début de nom : --prefixe <nom>.")
     return 0
 
 

@@ -10,6 +10,8 @@ maj: 2026-10-22
 
 Les cibles de l'année font foi ici, dans la partie « Cibles de l'année » : `systeme/scripts/index.py` les recopie dans `AGENTS.md`, on ne les change jamais là-bas. Le reste de la fiche, c'est le détail du trimestre : chaque objectif sert une de ces cibles.
 
+Trimestre : À définir (par exemple T1 2027)
+
 ## Cibles de l'année
 
 1. À définir (skill `installation`)
