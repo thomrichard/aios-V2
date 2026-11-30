@@ -310,7 +310,7 @@ def passages():
 
 def index_dossier(dossier):
     """Contenu de l'_index.md d'un dossier."""
-    relatif = os.path.relpath(dossier, RACINE)
+    relatif = os.path.relpath(dossier, RACINE).replace(os.sep, "/")
     entrees = sorted(os.listdir(dossier))
     sous_dossiers = [e for e in entrees if os.path.isdir(os.path.join(dossier, e)) and not e.startswith(".")]
     fichiers = [e for e in entrees if e.endswith(".md") and e not in IGNORES]
@@ -369,7 +369,7 @@ def livrables():
             chemin = os.path.join(dossier, nom)
             e = lire_entete(chemin)
             if e.get("statut") == "a-valider" or e.get("type") == "livrable":
-                trouves.append((e.get("maj", ""), os.path.relpath(chemin, RACINE), e))
+                trouves.append((e.get("maj", ""), os.path.relpath(chemin, RACINE).replace(os.sep, "/"), e))
     return sorted(trouves, reverse=True)
 
 
