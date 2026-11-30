@@ -22,6 +22,19 @@ jobs:
           git config core.symlinks || echo "core.symlinks non défini"
           ls -la .claude; file .claude/skills || true; cat .claude/skills || true; echo
           which python3 python py node || true
+      - name: Liens, comme chez un membre (core.symlinks=false)
+        run: |
+          git clone -q -c core.symlinks=false . ../membre
+          cd ../membre
+          echo "avant :"; ls -la .claude; cat .claude/skills; echo
+          sh systeme/scripts/liens.sh
+          echo "après :"; ls -la .claude
+          ls .claude/skills | head -3; ls .agents/skills | wc -l
+          test -f .claude/skills/installation/SKILL.md && echo "skill installation visible"
+          echo "git status :"; git status --short | head -20
+          git add -A && echo "git add -A, indexé :" && git diff --cached --stat | tail -3
+          python systeme/scripts/verifier.py
+          echo "relance de liens.sh :"; sh systeme/scripts/liens.sh
       - name: Liens
         run: |
           sh systeme/scripts/liens.sh
