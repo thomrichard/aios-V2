@@ -21,7 +21,7 @@ Pour qui pilote son année avec des cibles chiffrées et son trimestre avec des 
 
 Quand l'utilisateur dit « branche le plugin okr ». Chaque étape vérifie d'abord ce qui existe déjà : un AIOS qui a déjà des OKR garde les siens, rien ne s'écrase.
 
-1. **Le fichier.** Si `domaines/operations/okr.md` manque, copie `modeles/okr.md` à sa place, avec la date du jour dans `cree` et `maj`. S'il existe, garde-le tel quel.
+1. **Le fichier.** Si `domaines/operations/okr.md` manque, copie `modeles/okr.md` à sa place, avec la date du jour dans `cree` et `maj`. S'il existe, garde-le tel quel. S'il manque mais qu'un débranchement passé l'a rangé dans `archives/operations/`, propose de le reprendre (statut `en-cours`) plutôt que de partir du modèle.
 2. **Le type.** Si aucun tableau de `systeme/metadonnees.md` n'a déjà le type `okr`, ajoute cette ligne au tableau des types de la section « Ce workspace » :
    `| okr | Les objectifs et résultats clés du trimestre | en-cours, clos | clos | `domaines/<domaine>/<slug>.md` |`
 3. **AGENTS.md.** Si la section `## Objectifs` manque, colle le contenu de `agents.md` juste avant `## Les deux portes et le bureau`. Il tient en 5 lignes écrites à la main : `AGENTS.md` a un plafond de 150.
