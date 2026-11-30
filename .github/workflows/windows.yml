@@ -88,10 +88,13 @@ jobs:
       - name: Port 50000 réservé par le système
         run: |
           git checkout -- interface/os-config.json
-          MSYS_NO_PATHCONV=1 netsh int ipv4 add excludedportrange protocol=tcp startport=50000 numberofports=1 || echo "déjà réservé"
+          MSYS_NO_PATHCONV=1 netsh int ipv4 add excludedportrange protocol=tcp startport=50000 numberofports=10 store=active || echo "déjà réservé"
+          MSYS_NO_PATHCONV=1 netsh int ipv4 show excludedportrange protocol=tcp | grep 500
+          python -c "import socket;s=socket.socket();s.bind(('127.0.0.1',50000));print('bind 50000 : possible')" || echo "bind 50000 : refusé"
           python systeme/scripts/interface.py installer
           grep -n '"port"\|"brainPort"' interface/os-config.json
           python systeme/scripts/interface.py etat
+          curl -s -o /dev/null -w 'santé sur 8650 : %{http_code}\n' http://localhost:8650/api/health
           python systeme/scripts/interface.py retirer
       - name: Journal
         if: always()
