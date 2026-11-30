@@ -529,6 +529,15 @@ function applyPrompt({ page, file, notes, title, comments }) {
    Program files (.exe, .bat, scripts and the like) are never opened. No shell is involved. */
 const EXEC_EXT = /\.(exe|bat|cmd|com|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|msi|msp|scr|pif|lnk|reg|hta|cpl|jar|sh|bash|zsh|command|app|py|pyw|rb|pl|appref-ms)$/i;
 function workspaceRoot() { try { return scan.resolveRoot(scan.workspaceConfig()); } catch (_) { return null; } }
+/* AIOS: the agent's name, from the « Ton nom » line of AGENTS.md (section Qui), without what follows in brackets;
+   empty when it is missing or still « À définir »: the menu then keeps « Mon AIOS ». */
+function agentName() {
+  const root = workspaceRoot(); if (!root) return '';
+  let text = ''; try { text = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'); } catch (_) { return ''; }
+  const m = text.match(/^-\s*Ton nom\s*:\s*(.+)$/m); if (!m) return '';
+  const nom = m[1].replace(/\(.*$/, '').replace(/[*_`]/g, '').trim().replace(/[.;,]+$/, '');
+  return /^(à|a) définir$/i.test(nom) || nom.length > 40 ? '' : nom;
+}
 function openTarget(target, reveal = false) {
   let t = String(target || '').trim();
   if (!t) throw new Error('aucune cible');
@@ -2410,7 +2419,7 @@ const server = http.createServer(async (req, res) => {
     if (FEEDS[p2] && !post) return sendJson(res, await FEEDS[p2]());
     if (p2 === '/api/skills') return sendJson(res, { skills: SKILLS, models: MODELS, modelColors: CFG.modelColors, efforts: EFFORTS, runs: readRuns().slice(0, 20), runner: runnerProblem() ? 'not set up' : 'ready', clocks: CLOCKS });
     if (p2 === '/api/apps') return sendJson(res, { apps: await appsWithStatus() });
-    if (p2 === '/api/health') return sendJson(res, { ok: true, port: PORT, brainPort: BRAIN_PORT, engine: await portOpen(BRAIN_PORT), workspaceSet: !!workspaceRoot(), runner: runnerProblem() || 'ready', time: new Date().toISOString() });
+    if (p2 === '/api/health') return sendJson(res, { ok: true, agent: agentName(), port: PORT, brainPort: BRAIN_PORT, engine: await portOpen(BRAIN_PORT), workspaceSet: !!workspaceRoot(), runner: runnerProblem() || 'ready', time: new Date().toISOString() });
     if (p2 === '/api/run-status') {
       const cors = localCors(req), job = JOBS.get(String(u.searchParams.get('job') || ''));
       if (!job) return sendJson(res, { error: 'tâche inconnue' }, 404, cors);
