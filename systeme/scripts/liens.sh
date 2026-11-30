@@ -10,7 +10,8 @@ for d in .claude .agents; do
   if [ -f "$lien" ] && [ ! -L "$lien" ]; then rm "$lien"; fi
   [ -e "$lien" ] && continue
   if [ -n "$windows" ]; then
-    cmd //c mklink /J "$d\\skills" skills >/dev/null || exit 1
+    # MSYS_NO_PATHCONV : sinon Git Bash prend /c et /J pour des chemins.
+    MSYS_NO_PATHCONV=1 cmd /c mklink /J "$d\\skills" skills >/dev/null || exit 1
   else
     ln -s ../skills "$lien"
   fi
