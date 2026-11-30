@@ -11,7 +11,7 @@ Tu reçois une chose venue de l'extérieur (URL, texte collé, chemin, nom d'out
 ## Démarche
 1. Classe l'entrée en une ligne : skill, outil, article, repo, prompt, process, contenu.
 2. Lis seulement ce qu'il faut :
-   - Toujours : `AGENTS.md` (qui est l'utilisateur, objectifs, façon de lui parler, règles).
+   - Toujours : `AGENTS.md` (qui est l'utilisateur, ses objectifs s'il en a, façon de lui parler, règles).
    - Pour une skill : `skills/README.md`, `systeme/modeles.md`, et `skills/_index.md` pour repérer les doublons.
    - Pour un outil ou une connexion : `systeme/connexions.md`.
    - Pour un process : `processus/_index.md`.
@@ -25,7 +25,7 @@ Trois blocs courts :
 
 **Ce que c'est** : une ligne.
 
-**Taux d'adoption** : `fort`, `moyen`, `faible` ou `ne pas adopter`, avec une raison en une ligne, filtrée par les objectifs d'`AGENTS.md`. Si l'entrée ne rapproche d'aucune cible, dis-le en une ligne.
+**Taux d'adoption** : `fort`, `moyen`, `faible` ou `ne pas adopter`, avec une raison en une ligne, filtrée par les objectifs d'`AGENTS.md` s'il en a. Si l'entrée ne rapproche d'aucune cible, dis-le en une ligne.
 
 **Plan d'adaptation** : des puces concrètes seulement.
 - Où elle vit : pour une skill, `skills/<nom>/`, une seule fois. Les liens `.claude/skills` et `.agents/skills` pointent déjà vers `skills/`.

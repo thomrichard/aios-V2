@@ -11,20 +11,6 @@
 
 Ce que tu sais d'autre sur l'utilisateur est dans `memory/` (souvenirs `user_`).
 
-## Objectifs
-
-Les cibles de l'année se règlent dans `domaines/operations/okr.md`, partie « Cibles de l'année », jamais ici : `systeme/scripts/index.py` les recopie. Le détail du trimestre est dans le même fichier.
-
-<!-- Début des cibles : recopiées par systeme/scripts/index.py depuis la partie « Cibles de l'année » de domaines/operations/okr.md. Change-les là-bas. -->
-
-1. À définir (skill `installation`)
-2. À définir
-3. À définir
-
-<!-- Fin des cibles -->
-
-Filtre : chaque proposition doit rapprocher d'une de ces cibles. Sinon, dis-le en une ligne avant de continuer.
-
 ## Les deux portes et le bureau
 
 - `inbox/` : ce qui entre. Ce que l'utilisateur dépose, et ce que les routines de capture (veille) rapportent de l'extérieur, avec `source:` dans l'en-tête. Tu n'y déposes jamais tes propres productions ; tu la vides en rangeant.
@@ -40,7 +26,7 @@ Filtre : chaque proposition doit rapprocher d'une de ces cibles. Sinon, dis-le e
 
 | Domaine | Ce qu'il couvre | Routeur |
 |---|---|---|
-| operations | Pilotage (OKR, revue hebdo, revenus), admin et finances, et l'AIOS comme outil de travail (connecteurs, routines, skills) | `routers/operations.md` |
+| operations | Pilotage (revue hebdo, revenus), admin et finances, et l'AIOS comme outil de travail (connecteurs, routines, skills) | `routers/operations.md` |
 
 <!-- Fin de la carte -->
 
@@ -68,7 +54,6 @@ Une décision vaut pour un projet : elle vit dans sa fiche, partie « Décisions
 | Un inventaire ou un statut | l'`_index.md` du dossier |
 | Tous les fichiers d'un type ou d'un projet, tous domaines confondus | `vues/<type>.md`, `vues/projet-<slug>.md` (générés ; la liste : `vues/_index.md`) |
 | Une image ou un média | l'`_images.md` du dossier |
-| Les objectifs du trimestre | `domaines/operations/okr.md` |
 | Une préférence, une correction déjà donnée | `memory/MEMORY.md` |
 | Un concept, une source | `savoir/_index.md` |
 | Qui fait foi, où va quoi | `systeme/doctrine.md` |

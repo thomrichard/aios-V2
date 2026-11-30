@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Génère les _index.md depuis les en-têtes des fichiers, les vues (vues/ : un index par type et par projet,
 tous domaines confondus), la page outbox/index.html (sorties, process, skills), les cibles de l'année (recopiées
-de domaines/operations/okr.md), la carte des domaines et les projets actifs d'AGENTS.md, et les réglages de l'interface (départements, routines, applications) depuis
+de domaines/operations/okr.md, s'il existe : les OKR sont un module, hors du socle), la carte des domaines et les projets actifs d'AGENTS.md, et les réglages de l'interface (départements, routines, applications) depuis
 systeme/metadonnees.md, systeme/routines.md et systeme/connexions.md.
 
 Usage : python3 systeme/scripts/index.py [--check]
@@ -235,7 +235,8 @@ def projets_actifs():
 
 
 def cibles_annee():
-    """Les lignes de la partie « Cibles de l'année » de okr.md, telles quelles ; vide si elle manque."""
+    """Les lignes de la partie « Cibles de l'année » de okr.md, telles quelles ; vide si elle manque.
+    Les OKR ne sont pas dans le socle : sans okr.md, AGENTS.md n'a pas de cibles, et rien ne se recopie."""
     try:
         with open(OKR, encoding="utf-8") as f:
             texte = f.read()

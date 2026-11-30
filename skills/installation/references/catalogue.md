@@ -2,7 +2,7 @@
 
 Des suggestions, pas une liste imposée : on choisit plus facilement qu'on ne part de zéro. Propose les domaines d'après son métier (Q3), puis laisse-le garder, renommer, retirer ou ajouter.
 
-Les types partent de ce qu'il produit, pas du nom du domaine. Pour chaque domaine, reprends ce qu'il a dit y produire (Q7) :
+Les types partent de ce qu'il produit, pas du nom du domaine. Pour chaque domaine, reprends ce qu'il a dit y produire (Q5) :
 - une chose qui a un type dans ce catalogue : propose ce type (une coach qui fait des lives : `evenement`, même si son domaine s'appelle « produits ») ;
 - une chose sans type ici : invente-le, avec des statuts simples, par exemple `en-cours, a-valider, clos` (une coach qui fait des bilans et des plans alimentaires : `bilan`, `plan-alimentaire`) ;
 - un type du catalogue qui ne colle à rien de ce qu'il produit : ne le propose pas (pas de `proposition` à qui n'en écrit pas).
@@ -22,7 +22,7 @@ Explique chaque mot en une phrase, avec un exemple :
 
 | Domaine | Ce qu'il couvre | Types à proposer |
 |---|---|---|
-| operations | Le pilotage (objectifs, revue, revenus), l'admin, les finances, et l'AIOS lui-même. Toujours là. | ceux de la base |
+| operations | Le pilotage (revue, revenus), l'admin, les finances, et l'AIOS lui-même. Toujours là. | ceux de la base |
 | contenu | Ce que tu publies : vidéos, posts, newsletter | video, post, newsletter |
 | clients | Les missions faites pour des clients : propositions, réunions, livrables | proposition, et compte-rendu et livrable de la base |
 | produits | Ce que tu vends sans y passer ton temps : formations, kits, modèles | produit, support |
