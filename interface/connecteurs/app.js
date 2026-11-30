@@ -68,7 +68,7 @@
   }
   async function copieDemande(texte, simple) {
     const ok = await copier(texte);
-    toast(ok ? 'Copié : « ' + texte + ' ».' + (simple ? '' : ' Colle-le dans ton agent.') : 'Copie impossible ici : tape « ' + texte + ' » dans ton agent.', ok ? '' : 'mal');
+    toast(ok ? 'Copié : « ' + texte + ' ».' + (simple ? '' : ' Colle-le dans Claude Code, ouvert dans le dossier de ton AIOS.') : 'Copie impossible ici : tape « ' + texte + ' » dans Claude Code, ouvert dans le dossier de ton AIOS.', ok ? '' : 'mal');
     return ok;
   }
   function montreVide(titre, texte) {
@@ -138,7 +138,7 @@
     $('source').textContent = 'lu dans ' + d.chemin;
     $('cherche').closest('label').hidden = vide; $('filtres').hidden = vide; $('detail').hidden = vide;
     if (vide) {
-      $('cartes').innerHTML = `<div class="rien"><h2>Aucun connecteur pour l’instant</h2><p>${d.existe ? 'Le tableau de' : 'Le fichier'} <code>${esc(d.chemin)}</code> ${d.existe ? 'est vide.' : 'n’existe pas.'} Un outil s’y inscrit après une vraie lecture, dans l’ordre : l’outil officiel, une CLI, l’API, puis un MCP.</p><button type="button" class="btn primaire" data-copier="/search-connectors">Copier /search-connectors</button></div>`;
+      $('cartes').innerHTML = `<div class="rien"><h2>Aucun connecteur pour l’instant</h2><p>${d.existe ? 'Le tableau de' : 'Le fichier'} <code>${esc(d.chemin)}</code> ${d.existe ? 'est vide.' : 'n’existe pas.'} Un outil s’y inscrit après une vraie lecture, dans l’ordre : l’outil officiel, une CLI, l’API, puis un MCP.</p><button type="button" class="btn primaire" data-copier="/search-connectors">Copier /search-connectors</button><p>À coller dans Claude Code, ouvert dans le dossier de ton AIOS : la commande n’existe que là.</p></div>`;
       return;
     }
     if (S.meth !== 'toutes' && !METHODES[S.meth]) S.meth = 'toutes';
@@ -273,7 +273,7 @@
         : !c.commandes.length ? 'Pas testé depuis un mois, et ses appels ne sont pas comptés : on ne sait pas s’il marche encore.' : 'Pas de vraie lecture depuis plus d’un mois.';
       return `<article class="fiche-e"><div class="fiche-e-tete" style="--m:${M(c).c}"><span class="pt"></span><button type="button" class="lien-cx" data-voir="${esc(c.id)}">${esc(c.nom)}</button><span class="droite"><span class="badge attention">${c.teste ? 'testé ' + ilYa(ageTest(c.teste)) : 'jamais testé'}</span></span></div>
         <p>${pourquoi}</p>
-        ${S.copies[c.id] ? `<div class="copie">✓ copié : « Reteste la connexion ${esc(c.nom)}… » · colle-le dans ton agent<button type="button" data-annuler="${esc(c.id)}">annuler</button></div>`
+        ${S.copies[c.id] ? `<div class="copie">✓ copié : « Reteste la connexion ${esc(c.nom)}… » · colle-le dans Claude Code, ouvert dans le dossier de ton AIOS<button type="button" data-annuler="${esc(c.id)}">annuler</button></div>`
           : `<div class="actions"><button type="button" class="btn primaire" data-retester="${esc(c.id)}">Retester avec l’agent</button><button type="button" class="btn pas-flex" data-ouvrir="${esc(d.chemin)}">sa ligne</button></div>`}</article>`;
     }).join('') : '<p class="vide-col">' + (tous.length ? 'Tout a été testé il y a moins d’un mois.' : 'Aucun connecteur à tester.') + '</p>');
 
@@ -293,7 +293,7 @@
       const note = garde ? 'Gardé : il sert peu, mais il sert.' : u.a30 ? pluriel(u.a30, 'appel', 'appels') + ' ces 30 jours, aucun depuis 7 jours.' : 'Aucun appel ces 30 jours.';
       return `<article class="fiche-e${garde ? ' pale' : ''}"><div class="fiche-e-tete" style="--m:${M(c).c}"><span class="pt"></span><button type="button" class="lien-cx" data-voir="${esc(c.id)}">${esc(c.nom)}</button><span class="droite">${u.der ? 'dernier appel ' + ilYa(ageAppel(u.der)) : 'jamais appelé'}</span></div>
         <p>${note}</p>
-        <div class="actions"><button type="button" class="btn" data-garde="${esc(c.id)}">${garde ? 'Revoir' : 'Garder'}</button><button type="button" class="btn discret" data-copier="${esc(demandeRetire(c))}" title="Copie la demande à coller dans ton agent : la page ne retire rien">Retirer</button></div></article>`;
+        <div class="actions"><button type="button" class="btn" data-garde="${esc(c.id)}">${garde ? 'Revoir' : 'Garder'}</button><button type="button" class="btn discret" data-copier="${esc(demandeRetire(c))}" title="Copie la demande à coller dans Claude Code, ouvert dans le dossier de ton AIOS : la page ne retire rien">Retirer</button></div></article>`;
     }).join('');
     $('retirer').innerHTML = tete('03', 'À retirer ?', 'pas servi cette semaine') + '<p class="regle">La règle de systeme/connexions.md : un connecteur qui ne sert pas chaque semaine est retiré.</p>' + texteRetirer;
     dessineChangements();
@@ -330,7 +330,7 @@
     if (ds.retester) {
       const c = parId(ds.retester); if (!c) return;
       if (await copier(demandeRetest(c))) { S.copies[c.id] = true; return dessineEntretien(); }
-      return toast('Copie impossible ici : tape « ' + demandeRetest(c) + ' » dans ton agent.', 'mal');
+      return toast('Copie impossible ici : tape « ' + demandeRetest(c) + ' » dans Claude Code, ouvert dans le dossier de ton AIOS.', 'mal');
     }
     if (ds.annuler) { delete S.copies[ds.annuler]; return dessineEntretien(); }
     if (ds.voir) { S.sel = ds.voir; store.set('choix', ds.voir); S.meth = 'toutes'; S.agent = 'tous'; S.q = ''; $('cherche').value = ''; return montre('catalogue'); }

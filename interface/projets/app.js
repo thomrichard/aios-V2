@@ -544,7 +544,7 @@
   $('reprendre').onclick = async () => {
     if (!S.cur) return;
     const cmd = '/reprendre ' + S.cur.slug;
-    toast(await copier(cmd) ? 'Copié : « ' + cmd + ' ». Colle-le dans ton agent.' : 'Copie impossible ici : tape « ' + cmd + ' » dans ton agent.');
+    toast(await copier(cmd) ? 'Copié : « ' + cmd + ' ». Colle-le dans Claude Code, ouvert dans le dossier de ton AIOS.' : 'Copie impossible ici : tape « ' + cmd + ' » dans Claude Code, ouvert dans le dossier de ton AIOS.');
   };
 
   /* the rail folds; the look (night, day, colour) is set here and kept in this browser */
