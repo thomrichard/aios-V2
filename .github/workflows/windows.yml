@@ -1,0 +1,72 @@
+name: Essai Windows
+on:
+  push:
+    branches: [windows]
+  workflow_dispatch:
+jobs:
+  essai:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Ce que Git a déposé
+        run: |
+          git config core.symlinks || echo "core.symlinks non défini"
+          ls -la .claude; file .claude/skills || true; cat .claude/skills || true; echo
+          which python3 python py node || true
+      - name: Liens
+        run: |
+          sh systeme/scripts/liens.sh
+          ls .claude/skills | head -5
+          ls .agents/skills | wc -l
+          git status --short | head -20
+          echo "fin git status"
+      - name: index.py
+        continue-on-error: true
+        run: python systeme/scripts/index.py
+      - name: verifier.py
+        continue-on-error: true
+        run: python systeme/scripts/verifier.py
+      - name: git status après index
+        run: git status --short | head -30
+      - name: Interface, installer
+        run: python systeme/scripts/interface.py installer
+      - name: Interface, état
+        run: python systeme/scripts/interface.py etat
+      - name: Pages et API
+        run: |
+          for u in /api/health /orbite/ /projets/ /fichiers/ /routines/ /reglages/ /api/projects; do
+            printf '%s ' "$u"; curl -s -o /dev/null -w '%{http_code}\n' "http://localhost:50000$u"
+          done
+          curl -s http://localhost:50000/api/health; echo
+      - name: Relance après un arrêt
+        run: |
+          taskkill //IM node.exe //F
+          sleep 5
+          curl -s -o /dev/null -w 'juste après : %{http_code}\n' http://localhost:50000/api/health || echo "juste après : rien"
+          for i in $(seq 1 20); do
+            if curl -s -o /dev/null http://localhost:50000/api/health; then echo "relancée après $((i*3+5)) s"; exit 0; fi
+            sleep 3
+          done
+          echo "pas relancée"; exit 1
+      - name: Une seule garde
+        run: |
+          python systeme/scripts/interface.py installer
+          tasklist //FI "IMAGENAME eq pythonw.exe"
+      - name: Retirer
+        run: |
+          python systeme/scripts/interface.py retirer
+          sleep 3
+          python systeme/scripts/interface.py etat || true
+          tasklist //FI "IMAGENAME eq node.exe"
+      - name: Journal
+        if: always()
+        run: cat interface/os-runs/serveur.log || true
