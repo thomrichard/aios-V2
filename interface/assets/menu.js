@@ -24,11 +24,12 @@
     ['fichiers', 'Fichiers', '/fichiers/', '<path d="M5 2.5h6.5L15 6v11.5H5z"/><path d="M11 2.5V6h4M8 10h4M8 13h4"/>'],
     ['outbox', 'Outbox', '/outbox/', '<path d="M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/><path d="M10 13V3M6 7l4-4 4 4"/>']
   ];
+  const initiale = n => (String(n || '').trim()[0] || 'A').toUpperCase();
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const nav = document.createElement('nav');
   nav.id = 'menu'; nav.setAttribute('aria-label', 'Menu principal');
-  nav.innerHTML = `<div class="marque"><span class="logo" aria-hidden="true">A</span><span class="marque-texte"><b>Mon AIOS</b><span class="menu-etat" id="menu-etat"><i></i><span>en ligne</span></span></span></div>
+  nav.innerHTML = `<div class="marque"><span class="logo" aria-hidden="true">${esc(initiale(store.get('agent', '')))}</span><span class="marque-texte"><b id="menu-nom">${esc(store.get('agent', '') || 'Mon AIOS')}</b><span class="menu-etat" id="menu-etat"><i></i><span>en ligne</span></span></span></div>
     <div class="menu-liste">${ITEMS.map(i => {
       const on = i[0] === page;
       return `<a class="rail-btn menu-lien" data-menu="${i[0]}" href="${i[2] || '/'}"${on ? ' aria-current="page"' : ''} title="${esc(i[1])}">${svg(i[3])}<span class="rail-libelle menu-libelle">${esc(i[1])}</span>${i[0] === 'outbox' ? '<span class="menu-badge" id="menu-badge" hidden></span>' : ''}</a>`;
@@ -91,8 +92,14 @@
   addEventListener('sm4rt:outbox', e => { badge(e.detail); try { sessionStorage.setItem('sm4rt-menu:outbox', JSON.stringify({ t: Date.now(), n: e.detail })); } catch (_) { } });
   if (page !== 'outbox') { compteOutbox(); addEventListener('focus', compteOutbox); }
 
-  /* « en ligne » is what the server says */
-  fetch('/api/health', { cache: 'no-store' }).then(r => r.json()).then(d => { if (!d.ok) throw 0; }).catch(() => {
+  /* « en ligne » is what the server says, and the agent's name with it (AGENTS.md, « Ton nom »), kept for the next page */
+  fetch('/api/health', { cache: 'no-store' }).then(r => r.json()).then(d => {
+    if (!d.ok) throw 0;
+    const nom = typeof d.agent === 'string' ? d.agent : '';
+    store.set('agent', nom);
+    document.getElementById('menu-nom').textContent = nom || 'Mon AIOS';
+    const logo = nav.querySelector('.logo'); if (logo) logo.textContent = initiale(nom);
+  }).catch(() => {
     const s = document.getElementById('menu-etat'); s.classList.add('hors'); s.lastElementChild.textContent = 'hors ligne';
   });
 })();
