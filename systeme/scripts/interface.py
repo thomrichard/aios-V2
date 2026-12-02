@@ -111,6 +111,8 @@ def installer_mac(essai):
         "RunAtLoad": True,
         "KeepAlive": True,
         "ThrottleInterval": 30,
+        # Sans ça, macOS bride le service et ce qu'il lance : claude -p met plus d'une minute au lieu de quelques secondes.
+        "ProcessType": "Interactive",
         "StandardOutPath": JOURNAL,
         "StandardErrorPath": JOURNAL,
         # launchd part avec un PATH minimal : on garde le tien, pour que le lanceur trouve claude.
