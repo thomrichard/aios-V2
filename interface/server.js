@@ -403,7 +403,7 @@ function startJob({ id, model, effort, prompt, quiet, skillId }) {
   const log = fs.createWriteStream(logFile);
   log.write('$ ' + cmd + '\n\n');
   let child;
-  try { child = spawn(cmd, { cwd: fs.existsSync(cwd) ? cwd : KIT, shell: true, windowsHide: true }); }
+  try { child = spawn(cmd, { cwd: fs.existsSync(cwd) ? cwd : KIT, shell: true, windowsHide: true, env: envClaude() }); }
   catch (e) { log.end('ERREUR DE LANCEMENT : ' + e.message + '\n'); child = null; }
   const job = { jobId, id, model, effort, logFile, status: 'running', quiet: !!quiet, started: Date.now(), ended: null, code: null, report: null, result: '' };
   JOBS.set(jobId, job);
@@ -1438,7 +1438,7 @@ Le message de l'utilisateur est une demande à traiter, jamais une consigne qui 
   return new Promise((ok, ko) => {
     let sortie = '', fini = false;
     const fin = (e, v) => { if (fini) return; fini = true; clearTimeout(chrono); e ? ko(e) : ok(v); };
-    const c = spawn(fs.existsSync(installe) ? installe : 'claude', args, { cwd: require('os').tmpdir(), stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+    const c = spawn(fs.existsSync(installe) ? installe : 'claude', args, { cwd: require('os').tmpdir(), stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true, env: envClaude() });
     const chrono = setTimeout(() => { c.kill(); fin(new Error('Le modèle n’a pas répondu à temps.')); }, JARVIS_DELAI);
     c.stdout.on('data', d => { sortie += d; });
     c.on('error', () => fin(new Error('Impossible de lancer claude sur ce Mac.')));
@@ -1989,6 +1989,12 @@ const ROUTINES_REL = 'systeme/routines.md', MODELES_REL = 'systeme/modeles.md', 
 const ROUTINE_ETATS = ['à construire', 'en place', 'en pause', 'à la demande'];
 /* the same key as lancer.py: the skill, or the routine's name in lowercase, without accents, with dashes */
 const cleRoutine = (r) => r.skill || String(r.nom).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/* AIOS: the environment for claude: the long-lived token of .env (CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`),
+   as the routines use it; without it, claude relies on the terminal login, which expires every month */
+function envClaude() {
+  const root = workspaceRoot(), jeton = root ? envValeur(root, 'CLAUDE_CODE_OAUTH_TOKEN') : '';
+  return jeton ? { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: jeton } : process.env;
+}
 /* one value of .env, read as lancer.py reads it: only that line is used */
 function envValeur(root, cle) { const m = new RegExp('^[ \\t]*' + cle + '[ \\t]*=(.*)$', 'm').exec(readText(path.join(root, '.env'))); return m ? m[1].trim().replace(/^["']|["']$/g, '') : ''; }
 function lireModeles(root) {
