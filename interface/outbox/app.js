@@ -34,8 +34,8 @@
   const depuis = e => { const j = jours(e); return j === 0 ? 'aujourd’hui' : j === 1 ? 'depuis hier' : 'depuis ' + j + ' jours'; };
   function ouvrirFichier(chemin) {
     if (!chemin) return;
-    if (embedded) parent.postMessage({ type: 'outbox-copy-edit', path: chemin }, '*');
-    else window.open('/fichiers/?f=' + enc(chemin), '_blank', 'noopener');
+    /* the file opens above the page, which stays in its context; closing it refreshes the page */
+    window.SM4RTCalque.ouvrir(chemin, rafraichit);
   }
   function ouvrirProjet(chemin) {
     if (!chemin) return;

@@ -8,6 +8,8 @@
   'use strict';
   const page = document.body && document.body.dataset.page;
   if (!page) return;
+  /* a file opened above another page (assets/calque.js) has no menu */
+  if (new URLSearchParams(location.search).has('calque')) return;
   const embedded = window !== parent;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('sm4rt-menu:' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
