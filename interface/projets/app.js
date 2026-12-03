@@ -66,8 +66,8 @@
   }
   function ouvrirFichier(chemin) {
     if (!chemin) return;
-    if (embedded) parent.postMessage({ type: 'projets-copy-edit', path: chemin }, '*');
-    else window.open('/fichiers/?f=' + enc(chemin), '_blank', 'noopener');
+    /* the file opens above the page, which stays in its context; closing it refreshes the page */
+    window.SM4RTCalque.ouvrir(chemin, rafraichit);
   }
   const ouvrirLien = url => window.open(url, '_blank', 'noopener');
   async function copier(texte) {

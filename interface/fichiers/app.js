@@ -10,6 +10,10 @@
   const MD = window.FilesMD;
   const embedded = window !== parent;
   document.body.classList.toggle('embedded', embedded);
+  /* opened above another page (assets/calque.js): one file, no list, a « Fermer » button */
+  const calque = embedded && new URLSearchParams(location.search).has('calque');
+  document.body.classList.toggle('calque', calque);
+  if (calque) $('empty').insertAdjacentHTML('afterbegin', '<p class="lede" id="calque-attente">Chargement…</p>');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fold = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const baseName = p => p.split('/').pop();
@@ -904,6 +908,8 @@
     if (!$('modal').hidden) return;
     const typing = e.target.matches?.('input,textarea,select,[contenteditable]');
     if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); openSide(); $('q').focus(); $('q').select(); return; }
+    if (e.key === 'Escape' && calque) { e.preventDefault(); fermerCalque(); return; }
+    if (e.key === '/' && calque) return;
     if (e.key === 'Escape' && !typing) { if (document.body.classList.contains('side-open')) { closeSide(); return; } if (embedded) parent.postMessage({ type: 'files-copy-back' }, '*'); }
   });
 
@@ -925,6 +931,17 @@
   $('side-toggle').onclick = () => document.body.classList.toggle('side-open');
   $('main').addEventListener('pointerdown', e => { if (phone() && document.body.classList.contains('side-open') && !e.target.closest('#side-toggle')) closeSide(); });
 
+  /* ---------------------------- above another page (assets/calque.js) ---------------------------- */
+  async function fermerCalque() {
+    if (!(await leaveDoc())) return;
+    parent.postMessage({ type: 'calque-fermer' }, location.origin);
+  }
+  if (calque) {
+    $('calque-fermer').hidden = false;
+    $('calque-fermer').onclick = fermerCalque;
+    addEventListener('message', e => { if (e.source === parent && e.origin === location.origin && e.data?.type === 'calque-fermer-demande') fermerCalque(); });
+  }
+
   /* ---------------------------- the Second Brain shell ---------------------------- */
   addEventListener('message', e => {
     if (e.source !== parent || e.data?.type !== 'files-copy') return;
@@ -939,6 +956,7 @@
     await Promise.all([load(), notes.refresh()]);
     const want = new URLSearchParams(location.search).get('f') || (location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : '') || store.get('last', '');
     if (want && S.byPath.has(want) && !S.doc) openFile(want);
-    if (embedded) parent.postMessage({ type: 'files-copy-ready' }, '*');
+    else if (calque && !S.doc) $('calque-attente').textContent = 'Fichier introuvable : ' + want;
+    if (embedded && !calque) parent.postMessage({ type: 'files-copy-ready' }, '*');
   })();
 })();
