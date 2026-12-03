@@ -1,4 +1,4 @@
-/* SM4RT: what the Orbes 3D and the Disque share. Small helpers, the server call, the toast, and the side panel's
+/* SM4RT: what the home (Galaxie, Bulles) and the Disque share. Small helpers, the server call, the toast, and the side panel's
    pieces: a list row, a header with its chips, and a file read from /local/orbite/fichier (its start rendered, its
    links, its buttons). Each page calls SM4RTCommun with the prefix of its messages to the shell ("orbite", "disque"). */
 window.SM4RTCommun = (prefixe) => {
@@ -87,16 +87,21 @@ window.SM4RTCommun = (prefixe) => {
     /* Escape closes the panel first, before the page goes up a level */
     addEventListener('keydown', e => { if (e.key === 'Escape' && !r.hidden) { ferme(); e.stopImmediatePropagation(); } }, true);
   }
-  /* the switch between the brain's two views; the folder you are on goes along */
+  /* the switch between the brain's views (Galaxie, Bulles, Disque); the folder you are on goes along. Galaxie and
+     Bulles are two shapes of the same page (orbite/): the shape is kept in the browser, and that page follows it */
+  const FORME = 'sm4rt-orbite:forme';
+  const forme = () => { try { const v = JSON.parse(localStorage.getItem(FORME)); return v === 'bulles' ? 'bulles' : 'galaxie'; } catch (_) { return 'galaxie'; } };
+  const marqueBascule = ici => { const g = $('bascule'); if (g) g.querySelectorAll('[data-vue]').forEach(x => x.setAttribute('aria-pressed', x.dataset.vue === ici && (!x.dataset.forme || x.dataset.forme === forme()))); };
   function bascule(ici, place) {
     const g = $('bascule'); if (!g) return;
-    g.querySelectorAll('[data-vue]').forEach(x => x.setAttribute('aria-pressed', x.dataset.vue === ici));
+    marqueBascule(ici);
     g.addEventListener('click', e => {
       const x = e.target.closest('[data-vue]'); if (!x || x.dataset.vue === ici) return;
+      if (x.dataset.forme) try { localStorage.setItem(FORME, JSON.stringify(x.dataset.forme)); } catch (_) { }
       const p = place(), v = x.dataset.vue;
       if (embedded) parent.postMessage({ type: 'sm4rt-menu', vue: v, chemin: p.chemin || '', fichiers: !!p.fichiers }, '*');
       else location.href = '/' + v + '/' + (p.chemin ? '#' + v + '/' + p.chemin.split('/').map(enc).join('/') + (p.fichiers ? '?fichiers' : '') : '');
     });
   }
-  return { $, embedded, esc, enc, store, api, toast, el, rgb, rgba, fmtN, pluriel, nbFichiers, taille, depuis, dirOf, borne, ouvrirFichier, finder, ligne, tete, fiche, dessineFiche, apparence, bascule };
+  return { $, embedded, esc, enc, store, api, toast, el, rgb, rgba, fmtN, pluriel, nbFichiers, taille, depuis, dirOf, borne, ouvrirFichier, finder, ligne, tete, fiche, dessineFiche, apparence, bascule, forme, marqueBascule };
 };

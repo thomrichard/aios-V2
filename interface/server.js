@@ -49,9 +49,9 @@
      /local/routines/regler  writes a routine's time, state or ceiling in systeme/routines.md, its level in systeme/modeles.md (POST, local pages only)
      /local/reglages         the tables of systeme/metadonnees.md, the socle's and this workspace's, and how much each is used (GET)
      /local/reglages/appliquer  applies the settings page's gestures: tables, headers, skills, domain folders (POST, local pages only)
-   3D home (the Orbes 3D tab, GET, read only)
-     /local/orbite           one level: the map (domains, top folders, skills, connectors) or a folder (its sub-folders, or its files)
+   3D home (the Galaxie and Bulles views, GET, read only)
      /local/orbite/fichier   one file for the side panel: header, start, links out and in
+     /local/orbite/arbre     the whole tree at once, counted live, for the Galaxie and Bulles views (each folder, its fiches, its weights)
    Rosace (the Disque tab, GET, read only)
      /local/disque           one level: the map (domains, their indexes, the week's activity, the strongest links), a folder (its indexes and their freshness), or an index cut into groups by a header field (par=mois|statut|projet|type|liens|theme|echeance)
      /data/accueil.js        which home the shell opens: "orbite" (the 3D view) or "kit" (the kit's homepage), os-config.json "accueil"
@@ -2073,13 +2073,13 @@ function reglerRoutine({ cle, cron, etat, plafond, niveau }) {
 }
 
 /* ---------------------------- ORBITE: the 3D home (orbite/) ----------------------------
-   AIOS: the home page shows the workspace by its indexes, one level at a time. The map: AGENTS.md, the domains of
-   systeme/metadonnees.md and the top folders that keep an _index.md, with the skills and the connectors further out.
-   A folder: its sub-folders, or its files (the 12 most recent named, the others as dust). The server counts, the page
-   draws: no level ever sends the 2,000 files. */
+   AIOS: the home page shows the workspace by its indexes, as galaxies or bubbles (one shape, then the other). The map:
+   AGENTS.md, the domains of systeme/metadonnees.md and the top folders that keep an _index.md, with the skills and the
+   connectors further out; then every sub-folder that holds fiches. The server counts the whole tree; the page draws.
+   The Disque reads the same rules (ORBITE_HORS, the colours, orbiteFil). */
 const ORBITE_HORS = new Set(['archives', 'vues', 'systeme', 'interface', 'outbox', 'bureau', 'skills', 'routers', 'domaines']);
 const ORBITE_COULEURS = ['#2EE6C9', '#B69CFF', '#FBBF24', '#F472B6', '#4DA8FF', '#4ADE80', '#FF7A45', '#67E8F9'];
-const ORBITE_NEUTRE = '#9DB0AC', ORBITE_NOMMES = 12, ORBITE_LISTE = 2000;
+const ORBITE_NEUTRE = '#9DB0AC';
 /* the files a level counts: the ones the explorer shows (pourMoi) */
 const orbiteCompte = f => pourMoi(f);
 function orbiteDomaines(root) {
@@ -2103,35 +2103,44 @@ function orbiteFil(chemin, fichiers) {
   if (fichiers) fil.push({ nom: 'fichiers', chemin, fichiers: true });
   return fil;
 }
-function orbiteNiveau(chemin, seulFichiers) {
+/* the whole tree at once, for the Galaxie and Bulles views: a galaxy shows its satellites and a bubble shows what it
+   holds before you enter, so the page needs every level. Counted live at each call, under the same rules as a level:
+   the map's domains and top folders, then every sub-folder that holds fiches. A folder: n (name), c (path), col, d
+   (what it covers), ix (its _index.md), ro (its router), k (its sub-folders), f (its fiches, the most recent first:
+   n, t title, ty type, st status, r summary, s size, j days since the last change) and w (fiches, active in 7 days). */
+function orbiteArbre() {
   const { root, files, dirs, error } = listFiles();
-  if (error) return { error, enfants: [] };
-  const domaines = orbiteDomaines(root), compte = files.filter(orbiteCompte);
-  const nb = dir => compte.reduce((a, f) => a + (orbiteDans(f.p, dir) ? 1 : 0), 0);
-  const sousDossiers = dir => dirs.filter(d => orbiteParent(d) === dir && !d.split('/').pop().startsWith('.'));
-  if (!chemin) {
-    const enfants = domaines.map((d, i) => ({ nom: d.id, chemin: 'domaines/' + d.id, couleur: ORBITE_COULEURS[i % ORBITE_COULEURS.length], n: nb('domaines/' + d.id), index: sousDossiers('domaines/' + d.id).length, resume: d.couvre, domaine: true }))
-      .concat(dirs.filter(d => !d.includes('/') && !ORBITE_HORS.has(d) && files.some(f => f.p === d + '/_index.md'))
-        .map(d => ({ nom: d, chemin: d, couleur: ORBITE_NEUTRE, n: nb(d), index: sousDossiers(d).length, resume: '' })).filter(x => x.n > 0));
-    let skills = []; try { skills = fs.readdirSync(path.join(root, 'skills'), { withFileTypes: true }).filter(e => e.isDirectory() && fs.existsSync(path.join(root, 'skills', e.name, 'SKILL.md'))).map(e => e.name).sort(); } catch (_) { }
-    const connecteurs = tablesOf(readText(path.join(root, 'systeme', 'connexions.md')), 'Outil').map(r => unquote(r.Outil || '')).filter(Boolean);
-    return { chemin: '', fil: orbiteFil('', false), mode: 'carte', centre: { nom: 'AGENTS.md', chemin: 'AGENTS.md', n: compte.length, couleur: '#F2FBF9' }, enfants, skills, connecteurs, total: compte.length };
-  }
-  /* a folder of the workspace, under the editor's rules (never the OS folder, never a hidden one) */
-  const clean = String(chemin).replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
-  if (!dirs.includes(clean)) throw httpError(404, 'Dossier introuvable');
-  const couleur = orbiteCouleur(domaines, clean), dom = /^domaines\/([^/]+)$/.exec(clean), d = dom ? domaines.find(x => x.id === dom[1]) : null;
-  const directs = compte.filter(f => orbiteParent(f.p) === clean).sort((a, b) => b.m - a.m);
-  const sous = sousDossiers(clean);
-  const centre = { nom: clean.split('/').pop(), chemin: clean, n: nb(clean), couleur, index: files.some(f => f.p === clean + '/_index.md') ? clean + '/_index.md' : '', routeur: d ? 'routers/' + d.id + '.md' : '', resume: d ? d.couvre : '' };
-  const fiche = f => ({ nom: f.p.split('/').pop(), chemin: f.p, titre: (f.t || f.p.split('/').pop()).slice(0, 90), resume: f.h && f.h.resume || '', type: f.h && f.h.type || '', taille: f.s, m: f.m, k: f.k });
-  if (seulFichiers || !sous.length) {
-    return { chemin: clean, fichiers: !!seulFichiers, fil: orbiteFil(clean, !!seulFichiers && sous.length > 0), mode: 'fichiers', centre, couleur,
-      nommes: directs.slice(0, ORBITE_NOMMES).map(fiche), reste: Math.max(0, directs.length - ORBITE_NOMMES), liste: directs.slice(0, ORBITE_LISTE).map(fiche), total: directs.length };
-  }
-  const enfants = sous.map(s => ({ nom: s.split('/').pop(), chemin: s, couleur, n: nb(s), index: sousDossiers(s).length, resume: '' })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
-  if (directs.length) enfants.push({ nom: centre.nom + ' (racine)', chemin: clean, fichiers: true, couleur, n: directs.length, index: 0, resume: 'Les fichiers posés à la racine du dossier' });
-  return { chemin: clean, fil: orbiteFil(clean, false), mode: 'dossiers', centre, couleur, enfants, total: centre.n };
+  if (error) return { error };
+  const domaines = orbiteDomaines(root), compte = files.filter(orbiteCompte), maintenant = Date.now();
+  const index = new Set(files.filter(f => /(^|\/)_index\.md$/.test(f.p)).map(f => orbiteParent(f.p)));
+  const parDossier = new Map();
+  for (const f of compte) { const d = orbiteParent(f.p); if (!parDossier.has(d)) parDossier.set(d, []); parDossier.get(d).push(f); }
+  const sous = new Map();
+  for (const d of dirs) { if (d.split('/').pop().startsWith('.')) continue; const p = orbiteParent(d); if (!sous.has(p)) sous.set(p, []); sous.get(p).push(d); }
+  const fiche = f => {
+    const o = { n: f.p.split('/').pop(), j: Math.max(0, Math.floor((maintenant - f.m) / 864e5)), s: f.s };
+    if (f.t) o.t = f.t.slice(0, 90);
+    const h = f.h || {};
+    if (h.type) o.ty = String(h.type).slice(0, 40); if (h.statut) o.st = String(h.statut).slice(0, 40); if (h.resume) o.r = String(h.resume).slice(0, 180);
+    return o;
+  };
+  const dossier = (rel, nom, col, extra) => {
+    const n = { n: nom, c: rel, col, k: [], f: (parDossier.get(rel) || []).slice().sort((a, b) => b.m - a.m).map(fiche), ...extra };
+    if (index.has(rel)) n.ix = rel + '/_index.md';
+    for (const s of (sous.get(rel) || []).sort()) { const k = dossier(s, s.split('/').pop(), col); if (k.w[0] > 0) n.k.push(k); }
+    n.k.sort((a, b) => b.w[0] - a.w[0]);
+    n.w = [n.f.length, n.f.filter(f => f.j <= 7).length];
+    for (const k of n.k) { n.w[0] += k.w[0]; n.w[1] += k.w[1]; }
+    return n;
+  };
+  const enfants = domaines.map((d, i) => dossier('domaines/' + d.id, d.id, ORBITE_COULEURS[i % ORBITE_COULEURS.length], { d: d.couvre, ro: 'routers/' + d.id + '.md', domaine: 1 }))
+    .concat(dirs.filter(d => !d.includes('/') && !ORBITE_HORS.has(d) && index.has(d)).map(d => dossier(d, d, ORBITE_NEUTRE)))
+    .filter(x => x.w[0] > 0);
+  const racine = { n: 'AGENTS.md', c: '', col: '#F2FBF9', k: enfants, f: [], w: [0, 0] };
+  for (const k of enfants) { racine.w[0] += k.w[0]; racine.w[1] += k.w[1]; }
+  let skills = []; try { skills = fs.readdirSync(path.join(root, 'skills'), { withFileTypes: true }).filter(e => e.isDirectory() && fs.existsSync(path.join(root, 'skills', e.name, 'SKILL.md'))).map(e => e.name).sort(); } catch (_) { }
+  const connecteurs = tablesOf(readText(path.join(root, 'systeme', 'connexions.md')), 'Outil').map(r => unquote(r.Outil || '')).filter(Boolean);
+  return { racine, skills, connecteurs, genere: maintenant };
 }
 /* one file, for the panel: its header, its start, its links out (resolved) and in (a text search of its name) */
 function orbiteFichier(rel) {
@@ -2414,7 +2423,7 @@ const server = http.createServer(async (req, res) => {
     if (p2 === '/local/reglages' && !post) { try { return sendJson(res, lireReglages()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/outbox' && !post) { try { return sendJson(res, await listOutbox()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     /* ---- the 3D home ---- */
-    if (p2 === '/local/orbite' && !post) { try { return sendJson(res, orbiteNiveau(u.searchParams.get('chemin') || '', u.searchParams.get('fichiers') === '1')); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
+    if (p2 === '/local/orbite/arbre' && !post) { try { return sendJson(res, orbiteArbre()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/orbite/fichier' && !post) { try { return sendJson(res, orbiteFichier(u.searchParams.get('chemin'))); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/disque' && !post) { try { return sendJson(res, disqueNiveau(u.searchParams.get('chemin') || '', u.searchParams.get('fichiers') === '1', u.searchParams.get('par') || '')); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/data/accueil.js') return sendScript(res, 'window.SM4RT_ACCUEIL=' + JSON.stringify(ACCUEIL) + ';');
