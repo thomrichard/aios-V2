@@ -2079,7 +2079,8 @@ function reglerRoutine({ cle, cron, etat, plafond, niveau }) {
    The Disque reads the same rules (ORBITE_HORS, the colours, orbiteFil). */
 const ORBITE_HORS = new Set(['archives', 'vues', 'systeme', 'interface', 'outbox', 'bureau', 'skills', 'routers', 'domaines']);
 const ORBITE_COULEURS = ['#2EE6C9', '#B69CFF', '#FBBF24', '#F472B6', '#4DA8FF', '#4ADE80', '#FF7A45', '#67E8F9'];
-const ORBITE_NEUTRE = '#9DB0AC';
+/* ORBITE_LISTE: the most files the Disque lists in one index */
+const ORBITE_NEUTRE = '#9DB0AC', ORBITE_LISTE = 2000;
 /* the files a level counts: the ones the explorer shows (pourMoi) */
 const orbiteCompte = f => pourMoi(f);
 function orbiteDomaines(root) {
