@@ -62,6 +62,7 @@ Le socle garde le cœur : les fiches et leurs en-têtes, les deux portes (inbox 
   - **Où il vit** : `plugins/<nom>/`, dans le socle. Il arrive avec `git pull socle main`, mais dort tant qu'on ne le branche pas : `index.py` et `verifier.py` ne lisent pas `plugins/`, qui garde ses propres règles (pas d'en-tête, pas d'`_index.md`).
   - **Comment il se déclare** : `plugins/<nom>/PLUGIN.md`, avec un en-tête `name` et `description` (comme une skill), ce qu'il ajoute et où, puis deux parties, « Brancher » et « Débrancher ». S'il a des questions d'installation : `plugins/<nom>/questions.md`.
   - **Comment on le branche** : « branche le plugin <nom> » ; l'agent suit « Brancher ». Il copie les modèles du plugin à leur place sans écraser ce qui existe, relie ses skills (`skills/<skill>`, un lien vers `plugins/<nom>/skills/<skill>`), ajoute ses types dans la section « Ce workspace » de `systeme/metadonnees.md`, pose ses questions, puis lance `index.py` et `verifier.py`. « Débrancher » fait l'inverse ; ses fichiers partent dans `archives/`, rien ne se supprime.
+  - **S'il a une page** : `plugins/<nom>/web/`, servie par l'interface à `/plugins/<nom>/`. Le réglage `"accueil"` d'`interface/os-config.json` peut nommer le plugin : `/` ouvre alors sa page, et l'accueil de SM4RT reste sur `/index.html`. Exemple : `plugins/pont/`.
   - La skill `installation` propose les plugins de `plugins/` et pose les questions de ceux qu'on branche. Premier plugin partagé : `plugins/okr/`.
 
 ## En-tête

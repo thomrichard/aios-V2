@@ -1,0 +1,52 @@
+---
+name: pont
+description: Le pont. La navigation de SM4RT autour d'un cockpit 3D : tu es au centre, entouré de murs d'écrans, un écran par onglet du menu, avec ses chiffres du moment. Un clic déplie l'écran en vraie page SM4RT ; Jarvis s'appelle de partout avec « / ». Il devient ton accueil.
+---
+# Plugin · pont
+
+Pour qui veut piloter son AIOS depuis un cockpit plutôt que depuis un menu. Sans lui, SM4RT marche exactement pareil : le pont ne fait que montrer ses onglets autrement.
+
+## Ce qu'il fait
+
+- **Les murs.** Trois murs d'écrans autour de toi : Aujourd'hui (Outbox, Projets), Savoir (le second cerveau, Fichiers) et Système (Routines, Skills, Connecteurs, Réglages). On tourne avec les flèches, les chiffres 1 à 3, la boussole en bas, ou en glissant.
+- **Un écran par onglet du menu SM4RT.** Le pont lit la liste du menu (`interface/assets/menu.js`) : quand le menu du socle change, le pont suit. Un onglet qu'il ne connaît pas encore se range sur le mur qui a le moins d'écrans.
+- **Les chiffres du moment.** Chaque écran montre ce qui compte dans son onglet (ce qui attend ta validation, l'avancement des projets, les passages des routines…), lu en direct dans l'interface (`/local/…`), et relu à chaque retour sur le pont.
+- **La vraie page au clic.** L'écran se déplie en page SM4RT, dans le cadre du pont, son menu masqué et ses couleurs passées au bleu du pont (`?couleurs=origine` garde celles de SM4RT). Échap la replie à sa place.
+- **Jarvis.** « / » (ou le bouton en haut) ouvre le Jarvis du socle (`/local/jarvis`) : il ouvre une page, une app, ou cherche une fiche, et le pont suit.
+
+Rien ne tourne à part : c'est une page servie par l'interface, avec le three.js et les polices du socle. Il marche sur Mac, Linux et Windows.
+
+## Ce qu'il ajoute
+
+| Quoi | Où |
+|---|---|
+| La page du pont | `plugins/pont/web/`, servie par l'interface à `/plugins/pont/` |
+| Le pont comme accueil : `/` ouvre le pont ; l'accueil de SM4RT reste sur `/index.html` (bouton « Accueil classique » du pont) | `interface/os-config.json`, `"accueil": "pont"` |
+| 1 question d'installation | `questions.md` |
+
+## Brancher
+
+Quand l'utilisateur dit « branche le plugin pont ».
+
+1. Vérifie que `plugins/pont/web/index.html` existe. S'il manque, le socle est trop ancien : propose `git pull socle main` d'abord.
+2. **La question.** Pose `pont-1` de `questions.md` (ou reprends la réponse d'un profil).
+3. **L'accueil.** Si la réponse est oui : dans `interface/os-config.json`, note la valeur actuelle de `"accueil"` (par défaut `"orbite"`), puis mets `"accueil": "pont"`. Rien d'autre ne change dans le fichier. Pas besoin de relancer l'interface : elle relit ce réglage à chaque visite de `/`.
+4. **Vérifie.** Ouvre l'adresse de l'interface (`http://localhost:<port>/`, le port est `"port"` dans `os-config.json`) : le pont s'ouvre, ou ouvre `/plugins/pont/` si l'utilisateur l'a gardé à part. Les écrans montrent des chiffres, un clic ouvre la page.
+5. Note dans `journal/log.md` : `- AAAA-MM-JJ · plugin pont branché | accueil : pont (avant : <ancienne valeur>)`, ou `| à part, sur /plugins/pont/`.
+
+## Débrancher
+
+Quand l'utilisateur dit « débranche le plugin pont ». Le pont ne garde aucune donnée : rien à archiver.
+
+1. Dans `interface/os-config.json`, si `"accueil"` vaut `"pont"`, remets la valeur notée au branchement dans `journal/log.md` (par défaut `"orbite"`).
+2. Note dans `journal/log.md` : `- AAAA-MM-JJ · plugin pont débranché`.
+
+La page reste joignable sur `/plugins/pont/` (elle arrive avec le socle) ; seul l'accueil change.
+
+## Mettre à jour
+
+`git pull socle main` met le pont à jour. Ses réglages (son, mouvement) vivent dans ton navigateur, pas dans le dépôt.
+
+## Ce qui viendra
+
+La voix de Jarvis, le micro, un chat avec ton agent et l'atelier (un agent qui fait lui-même ce qu'on lui confie) viendront en options, chacune facultative.

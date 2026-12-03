@@ -3,19 +3,11 @@
    their pages still answer at their address). A page asks for it with <body data-page="projets"> and this script,
    nothing else. It folds to a narrow rail (kept in this browser, the same for every page), marks the page you are on,
    shows how many files wait for your validation in the Outbox, and refreshes the data (routines, skills, connectors, usage). In the shell's
-   frames, a click asks the shell to change tab (message sm4rt-menu); on its own, a page links to the others. */
+   frames, a click asks the shell to change tab (message sm4rt-menu); on its own, a page links to the others.
+   The list of tabs is also published as window.SM4RT_MENU ({ id, nom, adresse }, Réglages last), even on a page
+   without data-page: a plugin that shows the socle's tabs (plugins/pont/) reads it here, so it follows the menu. */
 (() => {
   'use strict';
-  const page = document.body && document.body.dataset.page;
-  if (!page) return;
-  /* a file opened above another page (assets/calque.js) has no menu */
-  if (new URLSearchParams(location.search).has('calque')) return;
-  const embedded = window !== parent;
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem('sm4rt-menu:' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
-    set(k, v) { try { localStorage.setItem('sm4rt-menu:' + k, JSON.stringify(v)); } catch (_) { } }
-  };
-  const svg = d => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   /* id, label, address on its own, icon */
   const ITEMS = [
     ['accueil', 'Accueil', '/', '<path d="M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1z"/>'],
@@ -26,6 +18,17 @@
     ['fichiers', 'Fichiers', '/fichiers/', '<path d="M5 2.5h6.5L15 6v11.5H5z"/><path d="M11 2.5V6h4M8 10h4M8 13h4"/>'],
     ['outbox', 'Outbox', '/outbox/', '<path d="M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/><path d="M10 13V3M6 7l4-4 4 4"/>']
   ];
+  window.SM4RT_MENU = ITEMS.map(i => ({ id: i[0], nom: i[1], adresse: i[2] })).concat({ id: 'reglages', nom: 'Réglages', adresse: '/reglages/' });
+  const page = document.body && document.body.dataset.page;
+  if (!page) return;
+  /* a file opened above another page (assets/calque.js) has no menu */
+  if (new URLSearchParams(location.search).has('calque')) return;
+  const embedded = window !== parent;
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('sm4rt-menu:' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem('sm4rt-menu:' + k, JSON.stringify(v)); } catch (_) { } }
+  };
+  const svg = d => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const initiale = n => (String(n || '').trim()[0] || 'A').toUpperCase();
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

@@ -16,6 +16,7 @@
      /videos/                the videos page alone (also the Second Brain's Vidéos tab)
      /jarvis/                the assistant page alone (also the Second Brain's Jarvis tab)
      /orbite/                the 3D home alone (also the Second Brain's Orbes 3D tab, and the home page)
+     /plugins/<name>/        a plugin's own page (plugins/<name>/web/), and / itself when os-config.json "accueil" names it
      /disque/                the rosace alone (also the Second Brain's Disque tab)
      /widgets                the widget library
      /artifacts/<file>       the ring's balls (the artifacts folder)
@@ -81,6 +82,17 @@ catch (e) { console.error('os-config.json manque ou n’est pas un JSON valide :
 const PORT = Number(process.env.PORT) || Number(CFG.port) || 50000;
 /* AIOS: the home page: "orbite" (the 3D view of the indexes, the default) or "kit" (the kit's homepage, os.html) */
 const ACCUEIL = CFG.accueil === 'kit' ? 'kit' : 'orbite';
+/* AIOS: the plugins' pages. A plugin that has a web/ folder (plugins/<name>/web/) is served at /plugins/<name>/;
+   "accueil" can also name such a plugin (plugins/pont/: "accueil": "pont"): / then opens it, and /index.html stays the home.
+   That one is read again at each visit of /, so plugging or unplugging needs no restart. */
+const PLUGINS = path.join(KIT, '..', 'plugins');
+const NOM_PLUGIN = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const pluginWeb = nom => NOM_PLUGIN.test(String(nom || '')) ? path.join(PLUGINS, nom, 'web') : null;
+const accueilPlugin = () => {
+  let a = CFG.accueil; try { a = JSON.parse(fs.readFileSync(path.join(KIT, 'os-config.json'), 'utf8')).accueil; } catch (_) { }
+  const web = a && !['kit', 'orbite'].includes(a) && pluginWeb(a);
+  try { return web && fs.statSync(path.join(web, 'index.html')).isFile() ? a : null; } catch (_) { return null; }
+};
 const BRAIN_PORT = Number(CFG.brainPort) || 50201;
 const ARTIFACTS = path.resolve(KIT, CFG.artifactsDir || 'artifacts');
 const SNAP = path.join(KIT, 'snapshots'), DATA = path.join(KIT, 'data'), RUNDIR = path.join(KIT, 'os-runs');
@@ -2529,7 +2541,15 @@ const server = http.createServer(async (req, res) => {
     if (post) return sendJson(res, { error: 'introuvable' }, 404);
 
     /* ---- pages ---- */
+    if (p2 === '/') { const a = accueilPlugin(); if (a) { res.writeHead(302, { Location: '/plugins/' + a + '/' }); return res.end(); } }
     if (p2 === '/' || p2 === '/index.html') return serveFile(req, res, path.join(KIT, 'index.html'));
+    if (p2.startsWith('/plugins/')) {
+      let parts; try { parts = decodeURIComponent(p2).split('/').slice(2); } catch (_) { parts = []; }
+      const web = pluginWeb(parts[0]);
+      if (web && parts.length === 1) { res.writeHead(302, { Location: '/plugins/' + parts[0] + '/' }); return res.end(); }
+      const f = web && inside(web, parts.slice(1).join('/') || 'index.html');
+      return f ? serveFile(req, res, f) : sendJson(res, { error: 'introuvable' }, 404);
+    }
     if (p2 === '/widgets' || p2 === '/widgets/') return serveFile(req, res, path.join(KIT, 'widgets.html'));
     if (p2 === '/fichiers') { res.writeHead(302, { Location: '/fichiers/' }); return res.end(); }
     if (p2 === '/fichiers/') return serveFile(req, res, path.join(KIT, 'fichiers', 'index.html'));

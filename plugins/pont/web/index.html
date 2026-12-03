@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; frame-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<title>Le pont</title>
+<link rel="icon" href="/assets/sm4rt-hex.svg">
+<script src="/assets/token.js"></script>
+<link rel="stylesheet" href="pont.css">
+<!-- Le pont (plugin pont) : la navigation de SM4RT autour d'un cockpit 3D. Un mur d'écrans par grand usage, un écran par
+     onglet du menu SM4RT (window.SM4RT_MENU, publié par /assets/menu.js) ; un clic ouvre la page SM4RT dans le cadre du pont,
+     Échap la replie. Jarvis (le Jarvis du socle, /local/jarvis) s'appelle de partout avec « / ». -->
+</head>
+<body>
+<div id="scene" aria-hidden="true"></div>
+
+<header id="hud">
+  <div class="marque">
+    <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2.2"/><circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="20" cy="20" r="4.5" fill="currentColor"/></svg>
+    <div><b id="nom-agent">MON AIOS</b><span id="fil">LE PONT</span></div>
+  </div>
+  <button id="onde-btn" type="button" title="Parler à Jarvis : « / », ou clique ici">
+    <canvas id="onde"></canvas>
+    <span id="statut">LE PONT</span>
+    <small>« / » POUR PARLER À JARVIS</small>
+  </button>
+  <div class="horloge"><b id="heure">--:--:--</b><span id="date"></span></div>
+</header>
+
+<div id="titre-secteur" aria-live="polite"><span></span><b></b><i></i></div>
+
+<nav id="boussole" aria-label="Les murs du pont">
+  <canvas id="regle"></canvas>
+  <div class="secteurs" id="secteurs"></div>
+</nav>
+
+<div id="aide">← → TOURNER · CLIC OUVRIR · ÉCHAP REVENIR · / JARVIS</div>
+<div id="options">
+  <button type="button" id="opt-son" aria-pressed="true">SON</button>
+  <button type="button" id="opt-mouvement" aria-pressed="true">MOUVEMENT</button>
+  <a id="opt-classique" href="/index.html" title="L'accueil de SM4RT, sans le pont">ACCUEIL CLASSIQUE ↗</a>
+</div>
+
+<div id="viseur" hidden><b></b><span></span></div>
+
+<section id="page" hidden aria-label="Onglet ouvert">
+  <div class="cadre">
+    <div class="barre">
+      <button type="button" id="page-pont" title="Revenir au pont (Échap)">◂ PONT</button>
+      <span id="page-secteur"></span>
+      <nav id="page-onglets"></nav>
+      <span class="vide"></span>
+      <a id="page-seule" target="_blank" rel="noopener" title="Ouvrir cet onglet seul, dans un nouvel onglet du navigateur">↗</a>
+      <button type="button" id="page-jarvis" title="Parler à Jarvis (/)">● JARVIS</button>
+    </div>
+    <div class="corps" id="page-corps"></div>
+    <i class="coin hg"></i><i class="coin hd"></i><i class="coin bg"></i><i class="coin bd"></i>
+  </div>
+</section>
+
+<section id="jarvis" hidden aria-label="Jarvis">
+  <div class="reacteur-boite"><canvas id="reacteur"></canvas></div>
+  <p id="j-etat">À L'ÉCOUTE</p>
+  <p id="j-moi"></p>
+  <p id="j-lui"></p>
+  <div id="j-carte"></div>
+  <div class="j-bas">
+    <div id="j-suggestions"></div>
+    <form id="j-form" autocomplete="off"><input id="j-texte" type="text" maxlength="600" placeholder="Écris ta demande, puis Entrée…" aria-label="Ta demande à Jarvis"><button type="submit">ENVOYER</button></form>
+    <p class="j-aide">Jarvis ouvre une page, une app, ou cherche une fiche · Échap pour fermer</p>
+  </div>
+</section>
+
+<div id="boot" aria-hidden="true"><pre></pre></div>
+<p id="sans-3d" hidden>Cet appareil n’affiche pas la 3D (il faut WebGL). <a href="/index.html">Ouvrir l’accueil de SM4RT</a>.</p>
+
+<script src="/assets/menu.js"></script>
+<script src="/assets/three-galaxie.js"></script>
+<script src="pont.js"></script>
+</body>
+</html>
