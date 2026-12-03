@@ -11,7 +11,7 @@
   const $ = id => document.getElementById(id), brain = $('brain'), views = $('views');
   const input = $('file-search-input'), box = $('file-search-results'), refreshBtn = $('refresh-data');
   const live = location.protocol === 'http:';
-  // AIOS: with the 3D home (orbite/), Orbes 3D is its own frame, not the brain's (see MODIFS.md)
+  // AIOS: with the 3D home (orbite/), Galaxie and Bulles are its own frame, not the brain's (see MODIFS.md)
   const orbite = window.SM4RT_ACCUEIL ? window.SM4RT_ACCUEIL !== 'kit' : live;
   const graphViews = orbite ? ['map', 'timeline'] : ['orbs', 'map', 'timeline'];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
