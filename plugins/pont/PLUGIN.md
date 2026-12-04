@@ -22,6 +22,7 @@ Rien ne tourne à part : c'est une page servie par l'interface, avec le three.js
 |---|---|
 | La page du pont | `plugins/pont/web/`, servie par l'interface à `/plugins/pont/` |
 | Le pont comme accueil : `/` ouvre le pont ; l'accueil de SM4RT reste sur `/index.html` (bouton « Accueil classique » du pont) | `interface/os-config.json`, `"accueil": "pont"` |
+| Ou le pont ouvert sur la Galaxie : `/` ouvre le pont, l'écran Second cerveau déplié ; Échap ramène aux murs | `interface/os-config.json`, `"accueil": "pont#accueil"` |
 | 1 question d'installation | `questions.md` |
 
 ## Brancher
@@ -30,15 +31,15 @@ Quand l'utilisateur dit « branche le plugin pont ».
 
 1. Vérifie que `plugins/pont/web/index.html` existe. S'il manque, le socle est trop ancien : propose `git pull socle main` d'abord.
 2. **La question.** Pose `pont-1` de `questions.md` (ou reprends la réponse d'un profil).
-3. **L'accueil.** Si la réponse est oui : dans `interface/os-config.json`, note la valeur actuelle de `"accueil"` (par défaut `"orbite"`), puis mets `"accueil": "pont"`. Rien d'autre ne change dans le fichier. Pas besoin de relancer l'interface : elle relit ce réglage à chaque visite de `/`.
+3. **L'accueil.** Si la réponse est oui : dans `interface/os-config.json`, note la valeur actuelle de `"accueil"` (par défaut `"orbite"`), puis mets `"accueil": "pont"` (ou `"pont#accueil"` s'il veut arriver sur la Galaxie). Rien d'autre ne change dans le fichier. Pas besoin de relancer l'interface : elle relit ce réglage à chaque visite de `/`.
 4. **Vérifie.** Ouvre l'adresse de l'interface (`http://localhost:<port>/`, le port est `"port"` dans `os-config.json`) : le pont s'ouvre, ou ouvre `/plugins/pont/` si l'utilisateur l'a gardé à part. Les écrans montrent des chiffres, un clic ouvre la page.
-5. Note dans `journal/log.md` : `- AAAA-MM-JJ · plugin pont branché | accueil : pont (avant : <ancienne valeur>)`, ou `| à part, sur /plugins/pont/`.
+5. Note dans `journal/log.md` : `- AAAA-MM-JJ · plugin pont branché | accueil : pont (avant : <ancienne valeur>)` (ou `pont#accueil`), ou `| à part, sur /plugins/pont/`.
 
 ## Débrancher
 
 Quand l'utilisateur dit « débranche le plugin pont ». Le pont ne garde aucune donnée : rien à archiver.
 
-1. Dans `interface/os-config.json`, si `"accueil"` vaut `"pont"`, remets la valeur notée au branchement dans `journal/log.md` (par défaut `"orbite"`).
+1. Dans `interface/os-config.json`, si `"accueil"` vaut `"pont"` ou `"pont#accueil"`, remets la valeur notée au branchement dans `journal/log.md` (par défaut `"orbite"`).
 2. Note dans `journal/log.md` : `- AAAA-MM-JJ · plugin pont débranché`.
 
 La page reste joignable sur `/plugins/pont/` (elle arrive avec le socle) ; seul l'accueil change.

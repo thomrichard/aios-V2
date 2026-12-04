@@ -84,14 +84,17 @@ const PORT = Number(process.env.PORT) || Number(CFG.port) || 50000;
 const ACCUEIL = CFG.accueil === 'kit' ? 'kit' : 'orbite';
 /* AIOS: the plugins' pages. A plugin that has a web/ folder (plugins/<name>/web/) is served at /plugins/<name>/;
    "accueil" can also name such a plugin (plugins/pont/: "accueil": "pont"): / then opens it, and /index.html stays the home.
+   "<plugin>#<screen>" opens it on one of its screens ("pont#accueil": the pont, unfolded on the Galaxie).
    That one is read again at each visit of /, so plugging or unplugging needs no restart. */
 const PLUGINS = path.join(KIT, '..', 'plugins');
 const NOM_PLUGIN = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const pluginWeb = nom => NOM_PLUGIN.test(String(nom || '')) ? path.join(PLUGINS, nom, 'web') : null;
+const ECRAN_PLUGIN = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const accueilPlugin = () => {
   let a = CFG.accueil; try { a = JSON.parse(fs.readFileSync(path.join(KIT, 'os-config.json'), 'utf8')).accueil; } catch (_) { }
-  const web = a && !['kit', 'orbite'].includes(a) && pluginWeb(a);
-  try { return web && fs.statSync(path.join(web, 'index.html')).isFile() ? a : null; } catch (_) { return null; }
+  const [nom, ecran] = String(a || '').split('#');
+  const web = nom && !['kit', 'orbite'].includes(nom) && pluginWeb(nom);
+  try { return web && fs.statSync(path.join(web, 'index.html')).isFile() ? '/plugins/' + nom + '/' + (ECRAN_PLUGIN.test(ecran || '') ? '#' + ecran : '') : null; } catch (_) { return null; }
 };
 const BRAIN_PORT = Number(CFG.brainPort) || 50201;
 const ARTIFACTS = path.resolve(KIT, CFG.artifactsDir || 'artifacts');
@@ -2541,7 +2544,7 @@ const server = http.createServer(async (req, res) => {
     if (post) return sendJson(res, { error: 'introuvable' }, 404);
 
     /* ---- pages ---- */
-    if (p2 === '/') { const a = accueilPlugin(); if (a) { res.writeHead(302, { Location: '/plugins/' + a + '/' }); return res.end(); } }
+    if (p2 === '/') { const a = accueilPlugin(); if (a) { res.writeHead(302, { Location: a }); return res.end(); } }
     if (p2 === '/' || p2 === '/index.html') return serveFile(req, res, path.join(KIT, 'index.html'));
     if (p2.startsWith('/plugins/')) {
       let parts; try { parts = decodeURIComponent(p2).split('/').slice(2); } catch (_) { parts = []; }
