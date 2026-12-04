@@ -180,12 +180,14 @@ function sessionUsage(days = 30) {
   }
   try { fs.mkdirSync(path.dirname(CACHE), { recursive: true }); fs.writeFileSync(CACHE, JSON.stringify(next)); } catch { }
   // one pass over every model call, each counted once
+  // A typed /skill writes its command line and its load line at the same instant: they merge into one run, kept as a load
+  // (not cmd), or usage.mjs would drop it as the echo of a load it never sees.
   summaries.sort((a, b) => (a.s.first || 0) - (b.s.first || 0));
   const seen = new Set(), dayTotals = {}, runs = new Map(), toolDays = {}, mainBySession = new Map();
   const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
   for (const x of summaries) if (x.kind === 'main') mainBySession.set(x.proj + '/' + x.session, x);
   for (const x of summaries) {
-    const local = x.s.runs.map(r => { const key = r.s + '|' + r.t; if (!runs.has(key)) runs.set(key, { ...r, tok: 0, cost: 0, sub: 0, kind: x.kind, proj: x.proj, session: x.session }); else runs.get(key).end = Math.max(runs.get(key).end, r.end); return runs.get(key); });
+    const local = x.s.runs.map(r => { const key = r.s + '|' + r.t; if (!runs.has(key)) runs.set(key, { ...r, tok: 0, cost: 0, sub: 0, kind: x.kind, proj: x.proj, session: x.session }); else { const o = runs.get(key); o.end = Math.max(o.end, r.end); if (!r.cmd) o.cmd = 0; } return runs.get(key); });
     x.tok = 0; x.cost = 0; x.headTok = 0; x.headCost = 0;
     for (const [id, ms, tok, c, ri, tools] of x.s.msgs) {
       if (seen.has(id)) continue; seen.add(id);
