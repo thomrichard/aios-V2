@@ -178,7 +178,7 @@
       const c = mesure(sem).cout;
       if (r.budget && c >= 0.75 * r.budget) alertes.push({ k: 'attention', signe: '!', texte: r.nom + ' a dépensé ' + dollars(c) + ' sur ' + budget(r.budget) + ' cette semaine', sous: c > r.budget ? 'au-delà de son plafond' : 'plus des trois quarts de son plafond', cle: r.cle, onglet: 'reglages', btn: 'Régler' });
       if (r.installee && r.skill && r.existe === false) alertes.push({ k: 'mal', signe: '✕', texte: r.nom + ' lance une skill qui n’existe pas', sous: 'skills/' + r.skill + '/ est introuvable : elle plantera à chaque passage', cle: r.cle, onglet: 'appels' });
-      if (r.programmee && r.installee) {
+      if (r.programmee && r.installee && !r.ailleurs) {   /* a server routine's line arrives later, with the synchro */
         const att = dernierAttendu(r, new Date(now - 15 * 6e4));
         if (att && !r.passages.some(p => Date.parse(p.debut) >= att - 10 * 6e4)) alertes.push({ k: 'attention', signe: '?', texte: r.nom + ' n’a pas tourné', sous: 'attendue ' + relatif(att, auj) + ', rien dans journal/routines.jsonl : le planificateur la lance-t-il ?', cle: r.cle, onglet: 'historique' });
       }
