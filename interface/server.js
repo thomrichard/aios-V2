@@ -2028,6 +2028,9 @@ function lireRoutines() {
     const o = { nom: r.Routine, skill, commande, directe: !skill && !!commande, quand: r.Quand || '', cron: unquote(r.Cron || ''), type: r.Type || '', plafond, etat: unquote(r['État'] || ''),
       budget: (/(\d+(?:[.,]\d+)?)\s*\$/.exec(plafond) || [])[1] ? +String(/(\d+(?:[.,]\d+)?)\s*\$/.exec(plafond)[1]).replace(',', '.') : null };
     o.cle = cleRoutine(o);
+    /* AIOS: a routine « sur un serveur seulement » (its Type) runs on another machine: on the computer, its line in
+       journal/routines.jsonl only arrives with the next synchro, so the page does not judge it on its time */
+    o.ailleurs = process.platform !== 'linux' && /sur (le|un) serveur seulement/i.test(o.type);
     if (skill) {
       const texte = readText(path.join(root, 'skills', skill, 'SKILL.md')), h = skillHeader(texte), corps = texte.replace(/^---[\s\S]*?\n---/, '');
       o.but = splitDescription(h.description || '').resume.replace(/\s+/g, ' ').trim();
