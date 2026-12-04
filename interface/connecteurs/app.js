@@ -80,7 +80,9 @@
   const liste = () => (S.d && S.d.connecteurs) || [];
   const M = c => METHODES[c.methode] || METHODES.autre;
   const parId = id => liste().find(c => c.id === id);
-  const retester = c => !c.teste || ageTest(c.teste) > 30;
+  /* a real call in the last 30 days proves the tool works as well as a test: only a tool neither called nor tested for a month is to retest */
+  const appeleRecemment = c => !!(c.usage && c.usage.der && ageAppel(c.usage.der) <= 30);
+  const retester = c => !appeleRecemment(c) && (!c.teste || ageTest(c.teste) > 30);
   const a7 = c => c.usage ? c.usage.a7 : 0;
   const a30 = c => c.usage ? c.usage.a30 : -1;
   /* the name the OS counts: the server of an MCP or of an account connector, the script of an API, else the typed command */
@@ -160,7 +162,7 @@
         <span class="carte-nom">${esc(c.nom)}</span>
         <span class="carte-texte">${esc(c.pourquoi || 'Pas de description.')}</span>
         <span class="commandes">${c.commandes.length ? c.commandes.map(n => `<span>${esc(n)}</span>`).join('') : '<span class="aucune">pas de commande</span>'}</span>
-        <span class="carte-bas"><span class="carte-appels">${appels}</span><span class="carte-teste${vieux ? ' vieux' : ''}">${c.teste ? 'testé ' + ilYa(ageTest(c.teste)) : 'jamais testé'}</span></span>
+        <span class="carte-bas"><span class="carte-appels">${appels}</span><span class="carte-teste${vieux ? ' vieux' : ''}">${u && u.der ? 'appelé ' + ilYa(ageAppel(u.der)) : c.teste ? 'testé ' + ilYa(ageTest(c.teste)) : 'jamais testé'}</span></span>
       </button>`;
     }).join('') : `<p class="rien">Aucun connecteur ne correspond${S.q ? ' à « ' + esc(S.q) + ' »' : ''}.</p>`;
     dessineDetail();
@@ -260,22 +262,22 @@
     $('sans-usage').innerHTML = 'L’usage n’est pas mesuré : rien n’est estimé. Il vient du journal d’usage ou des journaux de session de ton agent (voir <code>interface/USAGE.md</code>). Sans lui, la page ne dit ni ce qui sert, ni ce qui ne sert plus.';
     const semaine = d.mesure ? tous.reduce((a, c) => a + a7(c), 0) : '—';
     $('tuiles').innerHTML = [
-      ['À retester', vieux.length, 'pas de lecture depuis un mois', 'var(--attention)', ' attention'],
+      ['À retester', vieux.length, 'ni appel ni lecture depuis un mois', 'var(--attention)', ' attention'],
       ['À surveiller', nonVus.length, 'hors liste, lourd ou non compté', 'var(--accent)', ''],
       ['À retirer ?', d.mesure ? repos.filter(c => !S.gardes[c.id]).length : '—', d.mesure ? 'pas servi cette semaine' : 'usage non mesuré', 'var(--texte-doux)', ''],
       ['Appels cette semaine', semaine, d.mesure ? 'sur ta liste de connecteurs' : 'usage non mesuré', 'var(--ok)', '']
     ].map(t => `<div class="tuile${t[4]}"><span class="grand" style="color:${t[3]}">${t[1]}</span><span class="t-texte"><span class="etiquette" style="color:${t[3]}">${t[0]}</span><span>${t[2]}</span></span></div>`).join('');
 
     const tete = (num, titre, sous) => `<div class="col-tete"><span class="num">${num}</span><h2>${titre}</h2><span class="etiquette">${sous}</span></div>`;
-    $('retester').innerHTML = tete('01', 'À retester', 'plus d’un mois sans lecture') + (vieux.length ? vieux.map(c => {
+    $('retester').innerHTML = tete('01', 'À retester', 'ni appel ni lecture depuis un mois') + (vieux.length ? vieux.map(c => {
       const pourquoi = c.methode === 'api' ? 'Une API avec une clé : la clé a peut-être expiré. Une vraie lecture le dira.'
         : !c.teste ? 'Jamais testé, ou sans date lisible dans « Testé le ». Une vraie lecture dira s’il marche.'
-        : !c.commandes.length ? 'Pas testé depuis un mois, et ses appels ne sont pas comptés : on ne sait pas s’il marche encore.' : 'Pas de vraie lecture depuis plus d’un mois.';
+        : !c.commandes.length ? 'Pas testé depuis un mois, et ses appels ne sont pas comptés : on ne sait pas s’il marche encore.' : 'Ni appel ni vraie lecture depuis plus d’un mois : à retester, ou à retirer s’il ne sert plus.';
       return `<article class="fiche-e"><div class="fiche-e-tete" style="--m:${M(c).c}"><span class="pt"></span><button type="button" class="lien-cx" data-voir="${esc(c.id)}">${esc(c.nom)}</button><span class="droite"><span class="badge attention">${c.teste ? 'testé ' + ilYa(ageTest(c.teste)) : 'jamais testé'}</span></span></div>
         <p>${pourquoi}</p>
         ${S.copies[c.id] ? `<div class="copie">✓ copié : « Reteste la connexion ${esc(c.nom)}… » · colle-le dans Claude Code, ouvert dans le dossier de ton AIOS<button type="button" data-annuler="${esc(c.id)}">annuler</button></div>`
           : `<div class="actions"><button type="button" class="btn primaire" data-retester="${esc(c.id)}">Retester avec l’agent</button><button type="button" class="btn pas-flex" data-ouvrir="${esc(d.chemin)}">sa ligne</button></div>`}</article>`;
-    }).join('') : '<p class="vide-col">' + (tous.length ? 'Tout a été testé il y a moins d’un mois.' : 'Aucun connecteur à tester.') + '</p>');
+    }).join('') : '<p class="vide-col">' + (tous.length ? 'Tout a servi ou été testé il y a moins d’un mois.' : 'Aucun connecteur à tester.') + '</p>');
 
     $('surveiller').innerHTML = tete('02', 'À surveiller', 'la liste et le poids') + (sv.length ? sv.map(x => `<article class="fiche-e${x.vu ? ' pale' : ''}${x.raisons[0].attention && !x.vu ? ' attention' : ''}">
       <div class="fiche-e-tete" style="--m:${x.m.c}"><span class="pt"></span>${x.c ? `<button type="button" class="lien-cx" data-voir="${esc(x.c.id)}">${esc(x.nom)}</button>` : `<span class="lien-cx">${esc(x.nom)}</span>`}<span class="droite">${x.raisons.map(r => `<span class="badge${r.attention ? ' attention' : ''}">${r.etiquette}</span>`).join('')}</span></div>
