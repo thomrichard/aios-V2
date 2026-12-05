@@ -111,9 +111,15 @@ const bump = (row, days) => { for (const [d, n] of Object.entries(days)) row.day
 const covers = (row, server) => {
   const m = row.match;
   if (m.mcp) return [].concat(m.mcp).some(x => norm(x) === norm(server));
-  return norm(row.id.replace(/^app:/, '')) === norm(server) || (!!m.command && norm(m.command) === norm(server));
+  return norm(row.id.replace(/^app:/, '')) === norm(server) || [].concat(m.command || []).some(c => norm(c) === norm(server));
 };
 const horsListe = [];
+// AIOS: "command" may list several names too; on a day when a connection's script wrote its own lines in the usage log
+// (kind "app"), those lines count its calls and its commands in the session logs do not, so nothing counts twice (see MODIFS.md)
+const commandOf = row => [].concat(row.match.command || []).map(c => String(c).toLowerCase());
+const logDays = new Map();
+for (const e of log.filter(e => e.kind === 'app')) { const k = norm(e.name); if (!logDays.has(k)) logDays.set(k, new Set()); logDays.get(k).add(dayOf(e.t)); }
+const ownDays = row => [row.id.replace(/^app:/, ''), row.id, row.label].map(norm).reduce((s, k) => { for (const d of logDays.get(k) || []) s.add(d); return s; }, new Set());
 if (sessions) {
   appsMeasured = true;
   for (const [k, days] of Object.entries(sessions.toolDays)) {
@@ -123,7 +129,7 @@ if (sessions) {
       // AIOS: a server called in the session logs that no line covers: shown by the Connecteurs tab as "hors liste"
       if (!rows.length) horsListe.push({ serveur: server, days });
     }
-    if (k.startsWith('w:')) { const word = k.slice(2); for (const row of appRows) if (row.match.command && String(row.match.command).toLowerCase() === word) bump(row, days); }
+    if (k.startsWith('w:')) { const word = k.slice(2); for (const row of appRows) if (commandOf(row).includes(word)) { const own = ownDays(row); bump(row, Object.fromEntries(Object.entries(days).filter(([d]) => !own.has(d)))); } }
   }
 }
 for (const e of log.filter(e => e.kind === 'app')) { appsMeasured = true; const row = appRows.find(r => norm(r.id) === norm(e.name) || norm(r.id.replace(/^app:/, '')) === norm(e.name) || norm(r.label) === norm(e.name)); if (row) { const d = dayOf(e.t); row.days[d] = (row.days[d] || 0) + (+e.calls || 1); } }

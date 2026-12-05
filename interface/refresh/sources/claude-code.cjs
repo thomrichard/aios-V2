@@ -74,7 +74,20 @@ function scheduledTasks() {
 }
 
 /* ---------- session logs ---------- */
-const VERSION = 1;
+// AIOS: the script a command runs (python3 x.py, node x.mjs, "$PY" x.py, ./x.sh) counts as a word too, by its file name
+// only, so a connection whose Commande is a script name gets counted (see MODIFS.md)
+const SCRIPT = /\.(?:py|mjs|cjs|js|ts|sh|rb)$/i, INTERP = /^(?:python[\d.]*|node|bun|deno|tsx|bash|sh|zsh|ruby|\$.*)$/i;
+function scriptOf(segment) {
+  const t = segment.trim().split(/\s+/).map(x => x.replace(/^["']+|["']+$/g, '')), base = x => String(x || '').split('/').pop();
+  let i = 0;
+  while (i < t.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(t[i])) i++;
+  if (['sudo', 'exec', 'time', 'nohup'].includes(t[i])) i++;
+  if (SCRIPT.test(t[i] || '')) return base(t[i]);
+  if (!INTERP.test(base(t[i]))) return null;
+  for (i++; i < t.length && /^-/.test(t[i]); i++);
+  return SCRIPT.test(t[i] || '') ? base(t[i]) : null;
+}
+const VERSION = 2;   // AIOS: 2 = the script a command runs counts as a word (see MODIFS.md)
 const tsOf = line => { const m = /"timestamp":"([^"]+)"/.exec(line); return m ? Date.parse(m[1]) : NaN; };
 const SKILL_LOAD = /^Base directory for this skill: (.+)/;
 function summarize(file, kind) {
@@ -127,6 +140,7 @@ function summarize(file, kind) {
         // only the command names and local ports are kept, never the full command (it can hold values you typed)
         const cmd = String(b.input.command);
         for (const m of cmd.matchAll(/(?:^|[;&|(\n]|&&|\|\|)\s*(?:sudo\s+|npx\s+)?([A-Za-z][A-Za-z0-9._-]{0,30})(?=\s|$)/g)) e[5].push('w:' + m[1].toLowerCase());
+        for (const seg of cmd.split(/&&|\|\||[;|&\n()]/)) { const f = scriptOf(seg); if (f && !e[5].includes('w:' + f.toLowerCase())) e[5].push('w:' + f.toLowerCase()); }
         for (const m of cmd.matchAll(/(?:localhost|127\.0\.0\.1):(\d{2,5})/g)) e[5].push('p:' + m[1]);
       }
     }
