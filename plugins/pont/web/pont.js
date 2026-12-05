@@ -82,9 +82,9 @@
   const CONTENUS = {
     fil: ({ fil: d }) => {
       const c = d.comptes || {}, l = (d.items || []).slice(0, 5);
-      return { chiffre: (c.manuel || 0) + (c.auto || 0), unite: 'PRODUITS · 48 H', sous: `${nf.format(c.manuel || 0)} À LA MAIN · ${nf.format(c.auto || 0)} TOUT SEUL`,
+      return { chiffre: (c.manuel || 0) + (c.auto || 0), unite: 'PRODUITS · ' + (d.heures >= 48 && d.heures % 24 === 0 ? d.heures / 24 + ' J' : (d.heures || 72) + ' H'), sous: `${nf.format(c.manuel || 0)} AVEC TOI · ${nf.format(c.auto || 0)} AUTOMATIQUES · ${nf.format(c.ok || 0)} ROUTINES`,
         puce: c.plante ? pluriel(c.plante, 'ROUTINE PLANTÉE', 'ROUTINES PLANTÉES') : 'AUCUNE ROUTINE PLANTÉE', titreListe: 'LE FIL',
-        lignes: l.map((x) => ({ t: (x.sorte === 'plante' ? '✕ ' : x.sorte === 'auto' ? '⚙ ' : '') + x.titre, v: new Date(x.m).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) })) };
+        lignes: l.map((x) => ({ t: (x.sorte === 'plante' ? '✕ ' : x.sorte === 'auto' || x.sorte === 'ok' ? '⚙ ' : '') + x.titre, v: new Date(x.m).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) })) };
     },
     outbox: ({ outbox: d }) => {
       const l = (d.entrees || []).slice().sort((a, b) => String(b.depuis).localeCompare(String(a.depuis)));
