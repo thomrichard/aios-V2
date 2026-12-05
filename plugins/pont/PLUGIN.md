@@ -12,6 +12,7 @@ Pour qui veut piloter son AIOS depuis un cockpit plutôt que depuis un menu. San
 - **Un écran par onglet du menu SM4RT.** Le pont lit la liste du menu (`interface/assets/menu.js`) : quand le menu du socle change, le pont suit. Un onglet qu'il ne connaît pas encore se range sur le mur qui a le moins d'écrans.
 - **Les chiffres du moment.** Chaque écran montre ce qui compte dans son onglet (ce qui attend ta validation, l'avancement des projets, les passages des routines…), lu en direct dans l'interface (`/local/…`), et relu à chaque retour sur le pont.
 - **La vraie page au clic.** L'écran se déplie en page SM4RT, dans le cadre du pont, son menu masqué et ses couleurs passées au bleu du pont (`?couleurs=origine` garde celles de SM4RT). Échap la replie à sa place.
+- **Produit pour toi.** En tête du mur Aujourd'hui, un écran de plus, hors du menu : le fil de ce qui a été fait dans ton AIOS ces dernières heures, le plus récent en haut. À la main (une fiche sans champ `source:`), tout seul (une fiche avec `source:`, faite par une routine) ou planté (un passage de routine en échec), avec les chiffres de chaque. Un clic ouvre la fiche ou la page Routines. Sa page : `plugins/pont/web/fil/`, lue dans `/local/fil`.
 - **Jarvis.** « / » (ou le bouton en haut) ouvre le Jarvis du socle (`/local/jarvis`) : il ouvre une page, une app, ou cherche une fiche, et le pont suit.
 
 Rien ne tourne à part : c'est une page servie par l'interface, avec le three.js et les polices du socle. Il marche sur Mac, Linux et Windows.
@@ -21,6 +22,7 @@ Rien ne tourne à part : c'est une page servie par l'interface, avec le three.js
 | Quoi | Où |
 |---|---|
 | La page du pont | `plugins/pont/web/`, servie par l'interface à `/plugins/pont/` |
+| Le fil « Produit pour toi » | `plugins/pont/web/fil/`, servi à `/plugins/pont/fil/`, avec ses données dans `/local/fil` (le serveur du socle) |
 | Le pont comme accueil : `/` ouvre le pont ; l'accueil de SM4RT reste sur `/index.html` (bouton « Accueil classique » du pont) | `interface/os-config.json`, `"accueil": "pont"` |
 | Ou le pont ouvert sur la Galaxie : `/` ouvre le pont, l'écran Second cerveau déplié ; Échap ramène aux murs | `interface/os-config.json`, `"accueil": "pont#accueil"` |
 | 1 question d'installation | `questions.md` |
