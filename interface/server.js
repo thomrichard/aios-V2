@@ -1606,7 +1606,7 @@ function listOutbox() {
 
 /* The feed (« Produit pour toi », read by the pont plugin): what was made in the workspace in the last hours, newest
    first. A fiche with a source: field was made by a routine (auto), one without by a person in a session (manuel); the
-   routine passages that failed come in too (plante). Fiches of one folder made by the same hand within 15 minutes are
+   routine passages that failed come in too (plante). Fiches of one object's folder (below a domain's own folder) made by the same hand within 15 minutes are
    one entry. The system's own files (journal, systeme, skills, interface, memory, bureau, vues, outbox) stay out. */
 const FIL_HORS = ['journal/', 'systeme/', 'skills/', 'interface/', 'memory/', 'bureau/', 'vues/', 'outbox/', 'archives/', 'plugins/', 'processus/', 'projets/'];
 function listFil(heures) {
@@ -1618,7 +1618,7 @@ function listFil(heures) {
   const items = [];
   for (const f of fiches) {
     const sorte = f.h.source ? 'auto' : 'manuel', dir = path.posix.dirname(f.p), titre = f.t || path.posix.basename(f.p, '.md');
-    const g = items.find(x => x.genre === 'fiche' && x.dir === dir && x.sorte === sorte && x.m - f.m < 15 * 6e4 && x.m - f.m >= 0);
+    const g = dir.split('/').length > 2 && items.find(x => x.genre === 'fiche' && x.dir === dir && x.sorte === sorte && x.m - f.m < 15 * 6e4 && x.m - f.m >= 0);
     if (g) { g.n++; g.titres.push(titre); g.m0 = f.m; continue; }
     items.push({ genre: 'fiche', sorte, m: f.m, m0: f.m, dir, p: f.p, titre, type: f.h.type || '', statut: f.h.statut || '', resume: f.h.resume || '', n: 1, titres: [titre] });
   }
