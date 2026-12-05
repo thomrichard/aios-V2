@@ -41,7 +41,7 @@
    Connectors page (the Connecteurs tab, GET, read only)
      /local/connecteurs      every line of systeme/connexions.md with its usage and where it serves, the MCP servers called but not listed, and the Git history of the table
    Outbox page (the Outbox tab)
-     /local/fil              the feed: what was made in the last hours, by hand, by a routine, and what failed (GET, ?heures=48)
+     /local/fil              the feed: what was produced in the last hours (fiches, routines, failures) and a small dashboard (GET, ?heures=72)
      /local/outbox           the files that wait for your validation (statut: a-valider), with the file each fiche describes (GET)
      /local/outbox/valider   validates files: their type's end status and maj today in the header (POST, local pages only)
      /local/jarvis           one sentence: the model chooses an action, the server checks it and executes it (POST, local pages only)
@@ -1604,37 +1604,210 @@ function listOutbox() {
   return { root, aujourdhui: dayKey(new Date()), entrees, projets, questions: countQuestions(root) };
 }
 
-/* The feed (« Produit pour toi », read by the pont plugin): what was made in the workspace in the last hours, newest
-   first. A fiche with a source: field was made by a routine (auto), one without by a person in a session (manuel); the
-   routine passages that failed come in too (plante). Fiches of one object's folder (below a domain's own folder) made by the same hand within 15 minutes are
-   one entry. The system's own files (journal, systeme, skills, interface, memory, bureau, vues, outbox) stay out. */
+/* The feed (« Produit pour toi », read by the pont plugin): what was produced in the workspace in the last hours, newest
+   first, and around it a small dashboard.
+   - A fiche with a source: field was made by a routine (auto), one without in a session (manuel). Fiches of one object's
+     folder (below a domain's own folder) made by the same hand within 15 minutes are one entry. The system's own files
+     (journal, systeme, skills, interface, memory, bureau, vues, outbox…) stay out.
+   - A routine passage comes in when it failed (plante), or when it succeeded and its output says it produced something
+     (ok): a passage with no output, or whose last line says nothing was done (« 0 fichier », « rien à juger », « déjà à
+     jour »…), and the housekeeping routines (backups, synchro, token, usage, alerts) stay out.
+   - For a fiche made in a session, the Claude Code session logs of this workspace (~/.claude/projects/<workspace>/) give
+     the session's title and the skills it opened (the Skill tool, or a Read of a SKILL.md): read in the background,
+     a few bytes at a time (only what was added since the last read), never more than 8 days back. A skill counts as opened when the
+     Skill tool ran it, or a Read or a shell command named its SKILL.md.
+   - The dashboard: the targets of the okr plugin when it is plugged (domaines/operations/okr.md, « Où on en est »), what
+     waits for the user (Outbox, questions, comments, a routine whose last line says something awaits an answer), the
+     health of the AIOS (passages of the last 24 h, the next routine, the last backup, files not committed, the
+     checker's alerts) and the cost of the last 7 days (data/arms-usage.json, written by refresh/usage.mjs). */
 const FIL_HORS = ['journal/', 'systeme/', 'skills/', 'interface/', 'memory/', 'bureau/', 'vues/', 'outbox/', 'archives/', 'plugins/', 'processus/', 'projets/'];
-function listFil(heures) {
+const FIL_MUETTES = /^(sauvegarde|synchro|envoi-serveur|jeton|usage-de-l-interface|alerte-des-routines|points-ouverts)/;
+const FIL_RIEN = /^(→\s*)?(0 fichier|rien\b|déjà à jour|aucun|pas de |nothing|no change|fait\s+\S+\.m?js)|:\s*pas de |rien à (faire|juger)/i;
+
+/* ---- the session logs: path written → { titre, skills, m } ---- */
+const FIL_SESSIONS = { fichiers: new Map(), promesse: null, fin: 0 };
+function filDossierSessions(root) { return path.join(require('os').homedir(), '.claude', 'projects', root.replace(/[^a-zA-Z0-9]/g, '-')); }
+function filJsonl(dir, depuis, out = [], prof = 0) {
+  let ds; try { ds = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return out; }
+  for (const d of ds) {
+    const p = path.join(dir, d.name);
+    if (d.isDirectory() && prof < 3) filJsonl(p, depuis, out, prof + 1);
+    else if (d.isFile() && d.name.endsWith('.jsonl')) { try { const st = fs.statSync(p); if (st.mtimeMs >= depuis) out.push({ p, st }); } catch (_) { } }
+  }
+  return out;
+}
+function filLireSession(f, e, racine) {
+  return new Promise((resolve) => {
+    if (f.st.size <= e.off) return resolve();
+    let reste = '';
+    const flux = fs.createReadStream(f.p, { start: e.off, end: f.st.size - 1, encoding: 'utf8', highWaterMark: 1 << 20 });
+    const lire = (t) => {
+      for (const m of t.matchAll(/"customTitle":"((?:[^"\\]|\\.)*)"/g)) { try { e.titre = JSON.parse('"' + m[1] + '"'); } catch (_) { } }
+      for (const m of t.matchAll(/"name":"Skill","input":\{"skill":"([^"]+)"/g)) e.skills.add(m[1].split(':').pop());
+      for (const m of t.matchAll(/"name":"Read","input":\{"file_path":"[^"]*\/skills\/([\w.-]+)\/SKILL\.md"/g)) e.skills.add(m[1]);
+      for (const m of t.matchAll(/"name":"Bash","input":\{"command":"((?:[^"\\]|\\.)*)"/g)) for (const s of m[1].matchAll(/skills\/([\w.-]+)\/SKILL\.md/g)) e.skills.add(s[1]);
+      for (const m of t.matchAll(/"name":"(?:Write|Edit|MultiEdit|NotebookEdit)","input":\{"(?:file_path|notebook_path)":"([^"]+)"/g))
+        if (m[1].startsWith(racine)) e.ecrits.add(m[1].slice(racine.length));
+    };
+    flux.on('data', (c) => {
+      const t = reste + c, n = t.lastIndexOf('\n');
+      if (n < 0) { reste = t; return; }
+      lire(t.slice(0, n)); reste = t.slice(n + 1);
+      e.off += Buffer.byteLength(t.slice(0, n + 1), 'utf8');
+    });
+    flux.on('end', resolve); flux.on('error', resolve);
+  });
+}
+function filScanner(root) {
+  if (FIL_SESSIONS.promesse) return FIL_SESSIONS.promesse;
+  if (Date.now() - FIL_SESSIONS.fin < 60e3) return Promise.resolve();
+  const racine = root.replace(/\/?$/, '/');
+  FIL_SESSIONS.promesse = (async () => {
+    const vus = new Set();
+    for (const f of filJsonl(filDossierSessions(root), Date.now() - 8 * 864e5)) {
+      vus.add(f.p);
+      let e = FIL_SESSIONS.fichiers.get(f.p);
+      if (!e || f.st.size < e.off) { e = { off: 0, titre: '', skills: new Set(), ecrits: new Set(), m: 0 }; FIL_SESSIONS.fichiers.set(f.p, e); }
+      e.m = f.st.mtimeMs;
+      await filLireSession(f, e, racine);
+    }
+    for (const k of [...FIL_SESSIONS.fichiers.keys()]) if (!vus.has(k)) FIL_SESSIONS.fichiers.delete(k);
+  })().catch(() => { }).finally(() => { FIL_SESSIONS.promesse = null; FIL_SESSIONS.fin = Date.now(); });
+  return FIL_SESSIONS.promesse;
+}
+function filSessionDe(rel) {
+  let mieux = null;
+  for (const e of FIL_SESSIONS.fichiers.values()) if (e.ecrits.has(rel) && (!mieux || e.m > mieux.m)) mieux = e;
+  if (!mieux) return null;
+  /* a subagent's log has no title: the skills still count */
+  return { session: mieux.titre, skills: [...mieux.skills].sort() };
+}
+
+/* ---- the next minute a cron line fires (minute hour day-of-month month day-of-week), within 8 days ---- */
+function filCron(cron, depuis) {
+  const champs = String(cron || '').trim().split(/\s+/);
+  if (champs.length !== 5) return null;
+  const bornes = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
+  const ens = champs.map((c, i) => {
+    const s = new Set(), [lo, hi] = bornes[i];
+    for (const part of c.split(',')) {
+      const [r, pas] = part.split('/'), st = Math.max(1, +pas || 1);
+      let a = lo, b = hi;
+      if (r !== '*') { const [x, y] = r.split('-').map(Number); if (Number.isNaN(x)) return null; a = x; b = y === undefined ? (pas ? hi : x) : y; }
+      for (let v = a; v <= b; v += st) s.add(i === 4 && v === 7 ? 0 : v);
+    }
+    return s;
+  });
+  if (ens.some((s) => !s)) return null;
+  const libreJ = champs[2] === '*', libreS = champs[4] === '*';
+  const t = new Date(depuis); t.setSeconds(0, 0); t.setMinutes(t.getMinutes() + 1);
+  for (let i = 0; i < 8 * 1440; i++, t.setMinutes(t.getMinutes() + 1)) {
+    if (!ens[0].has(t.getMinutes()) || !ens[1].has(t.getHours()) || !ens[3].has(t.getMonth() + 1)) continue;
+    const j = ens[2].has(t.getDate()), s = ens[4].has(t.getDay());
+    if (libreJ && libreS ? true : libreJ ? s : libreS ? j : j || s) return t.getTime();
+  }
+  return null;
+}
+
+/* ---- files not committed: git status, kept one minute ---- */
+const FIL_GIT = { n: null, au: 0, promesse: null };
+function filGit(root) {
+  if (Date.now() - FIL_GIT.au < 60e3) return Promise.resolve(FIL_GIT.n);
+  if (!FIL_GIT.promesse) FIL_GIT.promesse = new Promise((resolve) => {
+    execFile('git', ['status', '--porcelain'], { cwd: root, timeout: 8000, maxBuffer: 16 * 1024 * 1024 }, (err, out) => {
+      FIL_GIT.n = err ? null : String(out).split('\n').filter(Boolean).length; FIL_GIT.au = Date.now(); FIL_GIT.promesse = null; resolve(FIL_GIT.n);
+    });
+  });
+  return FIL_GIT.promesse;
+}
+
+/* ---- the targets of the okr plugin: the « Où on en est » table of domaines/operations/okr.md ---- */
+function filNombre(s) { const m = /(\d[\d\s  ]*(?:[.,]\d+)?)/.exec(String(s || '')); return m ? +m[1].replace(/[\s  ]/g, '').replace(',', '.') : null; }
+function filCibles(root) {
+  const t = readText(path.join(root, 'domaines', 'operations', 'okr.md'));
+  if (!t) return null;
+  const i = t.search(/^## Où on en est/m); if (i < 0) return null;
+  const partie = t.slice(i).split(/\n## /)[0], releve = (/Relevé du (\d{4}-\d{2}-\d{2})/.exec(partie) || [])[1] || '';
+  const lignes = [];
+  for (const r of tablesOf(partie, 'Résultat clé')) {
+    const nom = unquote(r['Résultat clé'] || ''), cible = unquote(r.Cible || ''), auj = unquote(r["Aujourd'hui"] || r['Aujourd’hui'] || '');
+    const v = filNombre(auj), c = filNombre(cible);
+    if (!nom || v === null || !c) continue;
+    lignes.push({ nom, valeur: v, cible: c, unite: cible.replace(/^[^\d]*\d[\d\s  ]*(?:[.,]\d+)?\s*/, '').trim(), detail: auj.replace(/^[^(,;]*?\d[\d\s  ]*(?:[.,]\d+)?\s*(\$ ?CA|\$ ?US|€)?\s*/, '').replace(/^[,;]\s*/, '').trim() });
+  }
+  return lignes.length ? { releve, lignes } : null;
+}
+
+async function listFil(heures) {
   const root = workspaceRoot();
   if (!root) return { error: 'Aucun workspace défini (config/workspace.json)', items: [] };
-  const h = Math.min(168, Math.max(1, Number(heures) || 48)), depuis = Date.now() - h * 36e5;
-  const fiches = listFiles().files.filter(f => pourMoi(f) && !f.g && f.h && f.m >= depuis && !FIL_HORS.some(x => f.p.startsWith(x)))
-    .sort((a, b) => b.m - a.m);
+  const h = Math.min(168, Math.max(1, Number(heures) || 72)), maintenant = Date.now(), depuis = maintenant - h * 36e5;
+  /* the session logs: wait a little for a fresh read, never long */
+  await Promise.race([filScanner(root), new Promise((r) => setTimeout(r, 1500))]);
+  const tous = listFiles().files;
+  const fiches = tous.filter(f => pourMoi(f) && !f.g && f.h && f.m >= depuis && !FIL_HORS.some(x => f.p.startsWith(x))).sort((a, b) => b.m - a.m);
   const items = [];
   for (const f of fiches) {
     const sorte = f.h.source ? 'auto' : 'manuel', dir = path.posix.dirname(f.p), titre = f.t || path.posix.basename(f.p, '.md');
     const g = dir.split('/').length > 2 && items.find(x => x.genre === 'fiche' && x.dir === dir && x.sorte === sorte && x.m - f.m < 15 * 6e4 && x.m - f.m >= 0);
-    if (g) { g.n++; g.titres.push(titre); g.m0 = f.m; continue; }
-    items.push({ genre: 'fiche', sorte, m: f.m, m0: f.m, dir, p: f.p, titre, type: f.h.type || '', statut: f.h.statut || '', resume: f.h.resume || '', n: 1, titres: [titre] });
+    if (g) { g.n++; g.titres.push(titre); continue; }
+    const s = sorte === 'manuel' ? filSessionDe(f.p) : null;
+    items.push({ genre: 'fiche', sorte, m: f.m, dir, p: f.p, titre, type: f.h.type || '', statut: f.h.statut || '', resume: f.h.resume || '', n: 1, titres: [titre],
+      session: (s && s.session) || '', skills: (s && s.skills) || [] });
   }
-  let noms = {}; try { for (const r of lireRoutines().routines || []) noms[r.cle] = r.nom; } catch (_) { }
-  let ok = 0;
+  let R = { routines: [] }; try { R = lireRoutines(); } catch (_) { }
+  const defs = Object.fromEntries((R.routines || []).map((r) => [r.cle, r]));
+  let ok = 0, n24 = 0, plantes24 = 0, sauvegarde = null;
+  const derniers = {};
   for (const l of readText(path.join(root, PASSAGES_REL)).split('\n')) {
     if (!l.trim()) continue; let p; try { p = JSON.parse(l); } catch (_) { continue; }
-    const t = Date.parse(p.fin || p.debut); if (!(t >= depuis)) continue;
-    if (!p.code) { ok++; continue; }
-    const sortie = Array.isArray(p.sortie) ? p.sortie.filter(Boolean) : [String(p.sortie || '')];
-    items.push({ genre: 'routine', sorte: 'plante', m: t, cle: p.cle, titre: noms[p.cle] || p.cle, code: p.code, message: String(sortie[sortie.length - 1] || '').slice(0, 220) });
+    const t = Date.parse(p.fin || p.debut); if (!(t >= maintenant - 8 * 864e5)) continue;
+    const sortie = (Array.isArray(p.sortie) ? p.sortie : [String(p.sortie || '')]).map(String).filter((x) => x.trim());
+    derniers[p.cle] = { t, sortie };
+    if (t >= maintenant - 864e5) { n24++; if (p.code) plantes24++; }
+    if (/^sauvegarde-(de-nuit|du-soir)/.test(p.cle) && !p.code && (!sauvegarde || t > sauvegarde.t)) sauvegarde = { t, nom: (defs[p.cle] || {}).nom || p.cle };
+    if (!(t >= depuis)) continue;
+    const d = defs[p.cle] || {}, base = { genre: 'routine', m: t, cle: p.cle, titre: d.nom || p.cle, code: p.code || 0, skill: p.skill || d.skill || '',
+      sortie: sortie.slice(-6).map((x) => x.slice(0, 300)), duree: Math.max(0, Math.round((t - Date.parse(p.debut)) / 1000)), cout: typeof p.cout === 'number' ? p.cout : null,
+      ou: d.ailleurs || /serveur/i.test(d.type || '') ? 'serveur' : '' };
+    if (p.code) { items.push({ ...base, sorte: 'plante', message: String(sortie[sortie.length - 1] || '').slice(0, 220) }); continue; }
+    ok++;
+    if (FIL_MUETTES.test(p.cle) || !sortie.length || FIL_RIEN.test(sortie[sortie.length - 1].trim())) continue;
+    items.push({ ...base, sorte: 'ok' });
   }
   items.sort((a, b) => b.m - a.m);
-  const comptes = { manuel: 0, auto: 0, plante: 0, routinesOk: ok };
+  const comptes = { manuel: 0, auto: 0, plante: 0, ok: 0, routinesOk: ok };
   for (const i of items) comptes[i.sorte] += i.genre === 'fiche' ? i.n : 1;
-  return { heures: h, maintenant: Date.now(), aujourdhui: dayKey(new Date()), comptes, items: items.slice(0, 120).map(({ dir, m0, ...x }) => x) };
+
+  /* ---- the dashboard ---- */
+  const attente = [];
+  try { const n = listOutbox().entrees.length; if (n) attente.push({ n, texte: n > 1 ? 'fiches à valider' : 'fiche à valider', lien: '/outbox/' }); } catch (_) { }
+  try { const n = countQuestions(root); if (n) attente.push({ n, texte: n > 1 ? 'questions du rangement' : 'question du rangement', lien: '/fichiers/?f=' + encodeURIComponent('bureau/questions.md') }); } catch (_) { }
+  try {
+    const c = (JSON.parse(readText(path.join(root, 'bureau', 'commentaires.json')) || '{}').commentaires || []);
+    if (c.length) attente.push({ n: c.length, texte: c.length > 1 ? 'commentaires sur des fiches' : 'commentaire sur une fiche', detail: c.length === 1 ? path.posix.basename(c[0].fiche || '', '.md') : '', lien: '/fichiers/' + (c.length === 1 && c[0].fiche ? '?f=' + encodeURIComponent(c[0].fiche) : '') });
+  } catch (_) { }
+  for (const [cle, d] of Object.entries(derniers)) {
+    if (maintenant - d.t > 36 * 36e5) continue;
+    const m = /(\d+)\s+(\S.*?attend(?:ent)?\s+ta réponse[^:,]*)/i.exec(String(d.sortie[d.sortie.length - 1] || '').replace(/^→\s*/, ''));
+    if (m && +m[1]) attente.push({ n: +m[1], texte: m[2].replace(/\s+/g, ' ').trim(), detail: 'Relevé par ' + ((defs[cle] || {}).nom || cle) + ' à ' + new Date(d.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) });
+  }
+  let prochaine = null;
+  for (const r of R.routines || []) {
+    if (r.etat !== 'en place' || r.ailleurs || !r.cron) continue;
+    const t = filCron(r.cron, maintenant); if (t && (!prochaine || t < prochaine.t)) prochaine = { t, nom: r.nom };
+  }
+  let alertes = null;
+  try { const a = JSON.parse(readText(path.join(root, 'journal', 'alertes.json')) || '{}'), v = Object.values(a).sort(); if (v.length) alertes = { n: v.length, depuis: v[0] }; } catch (_) { }
+  let cout = null;
+  try {
+    const u = JSON.parse(fs.readFileSync(path.join(KIT, 'data', 'arms-usage.json'), 'utf8')), top = (u.skills || []).filter((s) => s.cost7 > 0).sort((a, b) => b.cost7 - a.cost7)[0];
+    if (u.totals && u.totals['7']) cout = { total: u.totals['7'].cost, top: top ? { nom: top.id || top.name, cout: top.cost7 } : null, au: u.generatedAt || '' };
+  } catch (_) { }
+  const tableau = { cibles: filCibles(root), attente,
+    sante: { passages24: n24, plantes24, prochaine, sauvegarde, nonEnregistres: await filGit(root), alertes }, cout };
+  return { heures: h, maintenant, aujourdhui: dayKey(new Date()), comptes, items: items.slice(0, 400).map(({ dir, ...x }) => x), tableau,
+    sessionsLues: FIL_SESSIONS.fin > 0 };
 }
 
 /* « Valider »: the header's statut becomes its type's end status, and maj today; the file is written beside, then put in place */
@@ -2474,7 +2647,7 @@ const server = http.createServer(async (req, res) => {
     if (p2 === '/local/videos/lire' && !post) { try { return sendJson(res, await lireVideo(u.searchParams.get('chemin'))); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/routines' && !post) { try { return sendJson(res, lireRoutines()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/reglages' && !post) { try { return sendJson(res, lireReglages()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
-    if (p2 === '/local/fil' && !post) { try { return sendJson(res, listFil(u.searchParams.get('heures'))); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
+    if (p2 === '/local/fil' && !post) { try { return sendJson(res, await listFil(u.searchParams.get('heures'))); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/outbox' && !post) { try { return sendJson(res, await listOutbox()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     /* ---- the 3D home ---- */
     if (p2 === '/local/orbite/arbre' && !post) { try { return sendJson(res, orbiteArbre()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
@@ -2637,6 +2810,8 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`livrables (l’anneau)  ->  ${ARTIFACTS}`);
   if (!workspaceRoot()) console.log('  Aucun workspace défini. Mets son chemin dans config/workspace.json ("root"), puis clique sur l’icône actualiser du second cerveau.');
   startEngine();
+  /* the feed reads the session logs in the background: a first pass now, so the page does not wait for it */
+  setTimeout(() => { const r = workspaceRoot(); if (r) filScanner(r); }, 3000);
   if (needsFirstRefresh()) { console.log('  Première construction de ton second cerveau…'); refreshBrain().then(r => console.log('  Second cerveau ' + (r.ok ? 'prêt' : 'échec de l’actualisation à l’étape ' + (r.steps.find(s => !s.ok) || {}).step) + ' (' + Math.round(r.ms / 1000) + ' s)')); }
   cached('cal', 120000, getCalendar);
   if (EMAIL.enabled) { cached('mail', 180000, getEmail); setInterval(() => cached('mail', 1, getEmail), 170000); }

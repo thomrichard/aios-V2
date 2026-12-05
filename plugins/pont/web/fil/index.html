@@ -8,34 +8,53 @@
 <link rel="icon" href="/assets/sm4rt-hex.svg">
 <script src="/assets/token.js"></script>
 <link rel="stylesheet" href="fil.css">
-<!-- Le fil (plugin pont) : ce qui a été produit dans le workspace ces dernières heures, le plus récent en haut. À la main
-     (une fiche sans champ source:), tout seul (une fiche avec source:, faite par une routine), ou planté (un passage de
-     routine en échec). Lu dans /local/fil. Ouvert depuis l'écran « Produit pour toi » du pont, ou seul. -->
+<!-- Le fil (plugin pont) : ce qui a été produit dans le workspace, documents et routines, à l'heure où ils l'ont été, et ce
+     qui a planté ; autour, un petit tableau de bord (les cibles, ce qui t'attend, la santé, le coût). Lu dans /local/fil.
+     Bleu : un document fait avec toi ; jaune : un document fait par une automatisation ; vert : une routine qui a produit
+     quelque chose ; rouge : une routine plantée. Un clic sur une ligne ouvre ses détails. -->
 </head>
 <body>
-<main class="fil-page">
-  <header class="fil-tete">
+<main class="page">
+  <header class="tete">
     <div>
-      <p class="fil-sur">LE PONT · AUJOURD'HUI</p>
+      <p class="sur">LE PONT · AUJOURD'HUI</p>
       <h1>Produit pour toi</h1>
-      <p class="fil-sous" id="fil-sous">Ce qui a été fait dans ton AIOS, à la main ou tout seul, et ce qui a planté.</p>
+      <p class="sous">Les documents et les routines produits dans ton AIOS, à l'heure où ils l'ont été, et ce qui a planté.</p>
     </div>
-    <div class="fil-periode" role="group" aria-label="Période">
-      <button type="button" data-h="24">24 h</button>
-      <button type="button" data-h="48" aria-pressed="true">48 h</button>
-      <button type="button" data-h="168">7 jours</button>
-    </div>
+    <a class="retour" id="retour" href="/plugins/pont/" target="_top">← Le pont</a>
   </header>
 
-  <section class="fil-chiffres" aria-label="En résumé">
-    <button type="button" class="fil-chiffre" data-filtre="manuel"><span class="pastille manuel"></span><b id="n-manuel">—</b><span>à la main</span></button>
-    <button type="button" class="fil-chiffre" data-filtre="auto"><span class="pastille auto"></span><b id="n-auto">—</b><span>tout seul</span></button>
-    <button type="button" class="fil-chiffre" data-filtre="plante"><span class="pastille plante"></span><b id="n-plante">—</b><span>planté</span></button>
-    <div class="fil-chiffre fil-ok"><b id="n-ok">—</b><span>passages de routine réussis</span></div>
-  </section>
+  <section class="cibles" id="cibles" aria-label="Les cibles" hidden></section>
 
-  <p class="fil-filtre" id="fil-filtre" hidden>Filtré : <b id="fil-filtre-nom"></b> · <button type="button" id="fil-tout">tout voir</button></p>
-  <ol class="fil-liste" id="fil-liste" aria-live="polite"><li class="fil-vide">Lecture du fil…</li></ol>
+  <div class="grille">
+    <aside aria-label="Ce qui t'attend">
+      <section class="panneau" id="attente" hidden><h2>Ce qui t'attend</h2><div id="attente-l"></div></section>
+    </aside>
+
+    <div class="centre">
+      <div class="cherche"><input type="search" id="q" placeholder="Chercher dans le fil : un titre, une skill, une routine, un mot…" autocomplete="off" aria-label="Chercher dans le fil"><span id="q-n"></span></div>
+      <div class="barre">
+        <div class="choix" id="genre" role="group" aria-label="Ce qu'on montre">
+          <button type="button" data-g="" aria-pressed="true">Tout <b id="n-tout"></b></button>
+          <button type="button" data-g="manuel"><i class="pt manuel"></i>Document avec toi <b id="n-manuel"></b></button>
+          <button type="button" data-g="auto"><i class="pt auto"></i>Document automatique <b id="n-auto"></b></button>
+          <button type="button" data-g="ok"><i class="pt ok"></i>Routine réussie <b id="n-ok"></b></button>
+          <button type="button" data-g="plante"><i class="pt plante"></i>Planté <b id="n-plante"></b></button>
+        </div>
+        <div class="choix" id="periode" role="group" aria-label="Période">
+          <button type="button" data-h="24">24 h</button>
+          <button type="button" data-h="72">3 jours</button>
+          <button type="button" data-h="168">7 jours</button>
+        </div>
+      </div>
+      <div id="fil" aria-live="polite"><p class="vide">Lecture du fil…</p></div>
+    </div>
+
+    <aside aria-label="Santé de l'AIOS">
+      <section class="panneau" id="sante" hidden><h2>Santé</h2><div id="sante-l"></div></section>
+      <section class="panneau" id="cout" hidden><h2>Coût · 7 jours</h2><div id="cout-l"></div></section>
+    </aside>
+  </div>
 </main>
 <script src="fil.js"></script>
 </body>
