@@ -41,6 +41,7 @@
    Connectors page (the Connecteurs tab, GET, read only)
      /local/connecteurs      every line of systeme/connexions.md with its usage and where it serves, the MCP servers called but not listed, and the Git history of the table
    Outbox page (the Outbox tab)
+     /local/fil              the feed: what was made in the last hours, by hand, by a routine, and what failed (GET, ?heures=48)
      /local/outbox           the files that wait for your validation (statut: a-valider), with the file each fiche describes (GET)
      /local/outbox/valider   validates files: their type's end status and maj today in the header (POST, local pages only)
      /local/jarvis           one sentence: the model chooses an action, the server checks it and executes it (POST, local pages only)
@@ -1603,6 +1604,39 @@ function listOutbox() {
   return { root, aujourdhui: dayKey(new Date()), entrees, projets, questions: countQuestions(root) };
 }
 
+/* The feed (« Produit pour toi », read by the pont plugin): what was made in the workspace in the last hours, newest
+   first. A fiche with a source: field was made by a routine (auto), one without by a person in a session (manuel); the
+   routine passages that failed come in too (plante). Fiches of one folder made by the same hand within 15 minutes are
+   one entry. The system's own files (journal, systeme, skills, interface, memory, bureau, vues, outbox) stay out. */
+const FIL_HORS = ['journal/', 'systeme/', 'skills/', 'interface/', 'memory/', 'bureau/', 'vues/', 'outbox/', 'archives/', 'plugins/', 'processus/', 'projets/'];
+function listFil(heures) {
+  const root = workspaceRoot();
+  if (!root) return { error: 'Aucun workspace défini (config/workspace.json)', items: [] };
+  const h = Math.min(168, Math.max(1, Number(heures) || 48)), depuis = Date.now() - h * 36e5;
+  const fiches = listFiles().files.filter(f => pourMoi(f) && !f.g && f.h && f.m >= depuis && !FIL_HORS.some(x => f.p.startsWith(x)))
+    .sort((a, b) => b.m - a.m);
+  const items = [];
+  for (const f of fiches) {
+    const sorte = f.h.source ? 'auto' : 'manuel', dir = path.posix.dirname(f.p), titre = f.t || path.posix.basename(f.p, '.md');
+    const g = items.find(x => x.genre === 'fiche' && x.dir === dir && x.sorte === sorte && x.m - f.m < 15 * 6e4 && x.m - f.m >= 0);
+    if (g) { g.n++; g.titres.push(titre); g.m0 = f.m; continue; }
+    items.push({ genre: 'fiche', sorte, m: f.m, m0: f.m, dir, p: f.p, titre, type: f.h.type || '', statut: f.h.statut || '', resume: f.h.resume || '', n: 1, titres: [titre] });
+  }
+  let noms = {}; try { for (const r of lireRoutines().routines || []) noms[r.cle] = r.nom; } catch (_) { }
+  let ok = 0;
+  for (const l of readText(path.join(root, PASSAGES_REL)).split('\n')) {
+    if (!l.trim()) continue; let p; try { p = JSON.parse(l); } catch (_) { continue; }
+    const t = Date.parse(p.fin || p.debut); if (!(t >= depuis)) continue;
+    if (!p.code) { ok++; continue; }
+    const sortie = Array.isArray(p.sortie) ? p.sortie.filter(Boolean) : [String(p.sortie || '')];
+    items.push({ genre: 'routine', sorte: 'plante', m: t, cle: p.cle, titre: noms[p.cle] || p.cle, code: p.code, message: String(sortie[sortie.length - 1] || '').slice(0, 220) });
+  }
+  items.sort((a, b) => b.m - a.m);
+  const comptes = { manuel: 0, auto: 0, plante: 0, routinesOk: ok };
+  for (const i of items) comptes[i.sorte] += i.genre === 'fiche' ? i.n : 1;
+  return { heures: h, maintenant: Date.now(), aujourdhui: dayKey(new Date()), comptes, items: items.slice(0, 120).map(({ dir, m0, ...x }) => x) };
+}
+
 /* « Valider »: the header's statut becomes its type's end status, and maj today; the file is written beside, then put in place */
 async function validerOutbox({ chemins }) {
   if (!Array.isArray(chemins) || !chemins.length || chemins.length > 200) throw httpError(400, 'Aucun fichier à valider');
@@ -2440,6 +2474,7 @@ const server = http.createServer(async (req, res) => {
     if (p2 === '/local/videos/lire' && !post) { try { return sendJson(res, await lireVideo(u.searchParams.get('chemin'))); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/routines' && !post) { try { return sendJson(res, lireRoutines()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/reglages' && !post) { try { return sendJson(res, lireReglages()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
+    if (p2 === '/local/fil' && !post) { try { return sendJson(res, listFil(u.searchParams.get('heures'))); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/outbox' && !post) { try { return sendJson(res, await listOutbox()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     /* ---- the 3D home ---- */
     if (p2 === '/local/orbite/arbre' && !post) { try { return sendJson(res, orbiteArbre()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
@@ -2553,7 +2588,8 @@ const server = http.createServer(async (req, res) => {
       let parts; try { parts = decodeURIComponent(p2).split('/').slice(2); } catch (_) { parts = []; }
       const web = pluginWeb(parts[0]);
       if (web && parts.length === 1) { res.writeHead(302, { Location: '/plugins/' + parts[0] + '/' }); return res.end(); }
-      const f = web && inside(web, parts.slice(1).join('/') || 'index.html');
+      /* a sub-page of a plugin (plugins/<name>/web/<page>/) is served at its folder's address, ending with / */
+      const sous = parts.slice(1).join('/'), f = web && inside(web, !sous ? 'index.html' : sous.endsWith('/') ? sous + 'index.html' : sous);
       return f ? serveFile(req, res, f) : sendJson(res, { error: 'introuvable' }, 404);
     }
     if (p2 === '/widgets' || p2 === '/widgets/') return serveFile(req, res, path.join(KIT, 'widgets.html'));

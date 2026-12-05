@@ -42,6 +42,7 @@
     { id: 'routines', nom: 'Routines', adresse: '/routines/' }, { id: 'fichiers', nom: 'Fichiers', adresse: '/fichiers/' },
     { id: 'outbox', nom: 'Outbox', adresse: '/outbox/' }, { id: 'reglages', nom: 'Réglages', adresse: '/reglages/' },
   ];
+  const PAR_MENU_FIL = () => MENU.some((m) => m.id === 'fil');
   const MURS_BASE = [
     { nom: "Aujourd'hui", sous: "Ce qui t'attend", court: 'AUJ', ids: ['outbox', 'projets'] },
     { nom: 'Savoir', sous: 'Ton second cerveau', court: 'SAV', ids: ['accueil', 'fichiers'] },
@@ -56,6 +57,8 @@
     const mur = SECTEURS.find((s) => s.ids.includes(m.id)) || SECTEURS.slice().sort((a, b) => a.ecrans.length - b.ecrans.length)[0];
     mur.ecrans.push({ id: m.id, nom: NOMS[m.id] || m.nom, url: adresseDe(m) });
   }
+  /* Un écran du pont lui-même, hors du menu : « Produit pour toi », le fil de ce qui a été fait (fil/), en tête du mur Aujourd'hui */
+  if (!PAR_MENU_FIL()) SECTEURS[0].ecrans.unshift({ id: 'fil', nom: 'Produit pour toi', url: '/plugins/pont/fil/' });
   for (const s of SECTEURS) s.ecrans.sort((a, b) => (s.ids.indexOf(a.id) + 1 || 99) - (s.ids.indexOf(b.id) + 1 || 99));
   for (let i = SECTEURS.length - 1; i >= 0; i--) if (!SECTEURS[i].ecrans.length) SECTEURS.splice(i, 1);
   const N = SECTEURS.length, PAS = 2 * Math.PI / N;
@@ -65,7 +68,7 @@
 
   /* ---------- Les chiffres de chaque écran, lus dans l'interface ---------- */
   const D = {};
-  const SOURCES = { outbox: ['outbox'], projets: ['projets'], accueil: ['meta', 'reglages'], fichiers: ['files'], skills: ['competences'],
+  const SOURCES = { fil: ['fil'], outbox: ['outbox'], projets: ['projets'], accueil: ['meta', 'reglages'], fichiers: ['files'], skills: ['competences'],
     connecteurs: ['connecteurs'], routines: ['routines'], reglages: ['reglages'] };
   async function lire(cle) {
     try {
@@ -77,6 +80,12 @@
   const age = (ms) => { const j = Math.floor((Date.now() - ms) / 864e5); return j <= 0 ? 'AUJ.' : j + ' J'; };
   const barreMax = (liste) => { const m = Math.max(1, ...liste.map((x) => x[1])); return liste.map(([t, v]) => ({ t, v: nf.format(v), barre: v / m })); };
   const CONTENUS = {
+    fil: ({ fil: d }) => {
+      const c = d.comptes || {}, l = (d.items || []).slice(0, 5);
+      return { chiffre: (c.manuel || 0) + (c.auto || 0), unite: 'PRODUITS · 48 H', sous: `${nf.format(c.manuel || 0)} À LA MAIN · ${nf.format(c.auto || 0)} TOUT SEUL`,
+        puce: c.plante ? pluriel(c.plante, 'ROUTINE PLANTÉE', 'ROUTINES PLANTÉES') : 'AUCUNE ROUTINE PLANTÉE', titreListe: 'LE FIL',
+        lignes: l.map((x) => ({ t: (x.sorte === 'plante' ? '✕ ' : x.sorte === 'auto' ? '⚙ ' : '') + x.titre, v: new Date(x.m).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) })) };
+    },
     outbox: ({ outbox: d }) => {
       const l = (d.entrees || []).slice().sort((a, b) => String(b.depuis).localeCompare(String(a.depuis)));
       const q = d.questions || 0, arrives = l.filter((x) => x.depuis === (d.aujourdhui || auj)).length;
