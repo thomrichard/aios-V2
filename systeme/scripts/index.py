@@ -699,7 +699,7 @@ def apps_interface():
         noms = [n.strip().strip("`") for n in r.get("Commande", "").split(",")]
         noms = [n for n in noms if n and n not in ("—", "-")]
         if noms:
-            app["mcp" if genre == "mcp" else "command"] = noms if genre == "mcp" and len(noms) > 1 else noms[0]
+            app["mcp" if genre == "mcp" else "command"] = noms if len(noms) > 1 else noms[0]
         apps.append(app)
     contenu = {"_note": "Généré par systeme/scripts/index.py depuis systeme/connexions.md : ne pas modifier à la main.",
                "apps": apps}
