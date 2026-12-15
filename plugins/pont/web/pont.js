@@ -42,21 +42,21 @@
   /* Un écran par onglet du menu SM4RT, rangé sur son mur. Un onglet que le pont ne connaît pas encore va sur le mur qui a
      le moins d'écrans ; un onglet retiré du menu disparaît du pont. */
   const MENU = (window.SM4RT_MENU && window.SM4RT_MENU.length) ? window.SM4RT_MENU : [
-    { id: 'accueil', nom: 'Accueil', adresse: '/' }, { id: 'projets', nom: 'Projets', adresse: '/projets/' },
+    { id: 'bureau', nom: 'Bureau', adresse: '/bureau/' }, { id: 'accueil', nom: 'Second cerveau', adresse: '/index.html' }, { id: 'projets', nom: 'Projets', adresse: '/projets/' },
     { id: 'skills', nom: 'Skills', adresse: '/competences/' }, { id: 'connecteurs', nom: 'Connecteurs', adresse: '/connecteurs/' },
     { id: 'routines', nom: 'Routines', adresse: '/routines/' }, { id: 'fichiers', nom: 'Fichiers', adresse: '/fichiers/' },
     { id: 'outbox', nom: 'Outbox', adresse: '/outbox/' }, { id: 'reglages', nom: 'Réglages', adresse: '/reglages/' },
   ];
   const PAR_MENU_FIL = () => MENU.some((m) => m.id === 'fil');
   const MURS_BASE = [
-    { nom: "Aujourd'hui", sous: "Ce qui t'attend", court: 'AUJ', ids: ['outbox', 'projets'] },
+    { nom: "Aujourd'hui", sous: "Ce qui t'attend", court: 'AUJ', ids: ['bureau', 'outbox', 'projets'] },
     { nom: 'Savoir', sous: 'Ton second cerveau', court: 'SAV', ids: ['accueil', 'fichiers'] },
     { nom: 'Système', sous: "Ce qui fait tourner l'AIOS", court: 'SYS', ids: ['routines', 'skills', 'connecteurs', 'reglages'] },
   ];
   /* Dans le pont, l'Accueil est le second cerveau : sa page seule, /orbite/ (Galaxie, Bulles, Disque). Pas / : il peut
      ouvrir le pont lui-même ; ni /index.html : sa page y est dans un second cadre, que le pont ne peut pas habiller */
   const NOMS = { accueil: 'Second cerveau' };
-  const adresseDe = (m) => m.adresse === '/' ? '/orbite/' : m.adresse;
+  const adresseDe = (m) => m.adresse === '/' || m.adresse === '/index.html' ? '/orbite/' : m.adresse;
   const SECTEURS = MURS_BASE.map((m) => ({ ...m, ecrans: [] }));
   for (const m of MENU) {
     const mur = SECTEURS.find((s) => s.ids.includes(m.id)) || SECTEURS.slice().sort((a, b) => a.ecrans.length - b.ecrans.length)[0];
@@ -73,7 +73,7 @@
 
   /* ---------- Les chiffres de chaque écran, lus dans l'interface ---------- */
   const D = {};
-  const SOURCES = { fil: ['fil'], outbox: ['outbox'], projets: ['projets'], accueil: ['meta', 'reglages'], fichiers: ['files'], skills: ['competences'],
+  const SOURCES = { bureau: ['bureau'], fil: ['fil'], outbox: ['outbox'], projets: ['projets'], accueil: ['meta', 'reglages'], fichiers: ['files'], skills: ['competences'],
     connecteurs: ['connecteurs'], routines: ['routines'], reglages: ['reglages'] };
   async function lire(cle) {
     try {
@@ -84,7 +84,16 @@
   const auj = new Date().toISOString().slice(0, 10);
   const age = (ms) => { const j = Math.floor((Date.now() - ms) / 864e5); return j <= 0 ? 'AUJ.' : j + ' J'; };
   const barreMax = (liste) => { const m = Math.max(1, ...liste.map((x) => x[1])); return liste.map(([t, v]) => ({ t, v: nf.format(v), barre: v / m })); };
+  /* le Bureau : ce qui t'attend dans le point du jour, les questions et les commentaires en attente */
+  const sansMd = (s) => String(s).replace(/^\s*[-*]\s+/, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|__|`/g, '');
   const CONTENUS = {
+    bureau: ({ bureau: d }) => {
+      const p = d.point, q = d.questions || 0, c = (d.commentaires || []).length, po = (d.pointsOuverts || {}).projets || 0;
+      const attend = p ? ((p.texte.split(/^## /m).find((s) => /attend/i.test(s.split('\n')[0])) || '').split('\n').filter((l) => /^\s*[-*]\s+\S/.test(l))) : [];
+      return { chiffre: attend.length, unite: "T'ATTEND", sous: p ? `POINT DU ${jj(p.date)}` : 'PAS ENCORE DE POINT DU JOUR',
+        puce: `${pluriel(q, 'QUESTION', 'QUESTIONS')} · ${pluriel(c, 'COMMENTAIRE', 'COMMENTAIRES')} · ${pluriel(po, 'PROJET OUVERT', 'PROJETS OUVERTS')}`, titreListe: "CE QUI T'ATTEND",
+        lignes: attend.slice(0, 5).map((l) => ({ t: sansMd(l), v: '' })) };
+    },
     fil: ({ fil: d }) => {
       const c = d.comptes || {}, l = (d.items || []).slice(0, 5);
       return { chiffre: (c.manuel || 0) + (c.auto || 0), unite: 'PRODUITS · ' + (d.heures >= 48 && d.heures % 24 === 0 ? d.heures / 24 + ' J' : (d.heures || 72) + ' H'), sous: `${nf.format(c.manuel || 0)} AVEC TOI · ${nf.format(c.auto || 0)} AUTOMATIQUES · ${nf.format(c.ok || 0)} ROUTINES`,

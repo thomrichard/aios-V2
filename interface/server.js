@@ -12,6 +12,7 @@
      /projets/               the project page alone (also the Second Brain's Projets tab)
      /competences/           the skills page alone (also the Second Brain's Skills tab)
      /connecteurs/           the connectors page alone (also the Second Brain's Connecteurs tab)
+     /bureau/                the Bureau, the home page by default ("accueil": "bureau"): the point du jour, the questions, the open points
      /outbox/                the outbox page alone (also the Second Brain's Outbox tab)
      /videos/                the videos page alone (also the Second Brain's Vidéos tab)
      /jarvis/                the assistant page alone (also the Second Brain's Jarvis tab)
@@ -42,6 +43,7 @@
      /local/connecteurs      every line of systeme/connexions.md with its usage and where it serves, the MCP servers called but not listed, and the Git history of the table
    Outbox page (the Outbox tab)
      /local/fil              the feed: what was produced in the last hours (fiches, routines, failures) and a small dashboard (GET, ?heures=72)
+     /local/bureau           what the Bureau shows: the latest point du jour, the open points of the active projects, questions, comments (GET)
      /local/outbox           the files that wait for your validation (statut: a-valider), with the file each fiche describes (GET)
      /local/outbox/valider   validates files: their type's end status and maj today in the header (POST, local pages only)
      /local/jarvis           one sentence: the model chooses an action, the server checks it and executes it (POST, local pages only)
@@ -81,7 +83,8 @@ let CFG = {};
 try { CFG = JSON.parse(fs.readFileSync(path.join(KIT, 'os-config.json'), 'utf8')); }
 catch (e) { console.error('os-config.json manque ou n’est pas un JSON valide : réglages par défaut utilisés (' + e.message + ')'); }
 const PORT = Number(process.env.PORT) || Number(CFG.port) || 50000;
-/* AIOS: the home page: "orbite" (the 3D view of the indexes, the default) or "kit" (the kit's homepage, os.html) */
+/* AIOS: the shell's home page: "orbite" (the 3D view of the indexes) or "kit" (the kit's homepage, os.html). "accueil": "bureau"
+   (the default) opens the Bureau at / (bureau/, below), and the shell stays on /index.html with the 3D view. */
 const ACCUEIL = CFG.accueil === 'kit' ? 'kit' : 'orbite';
 /* AIOS: the plugins' pages. A plugin that has a web/ folder (plugins/<name>/web/) is served at /plugins/<name>/;
    "accueil" can also name such a plugin (plugins/pont/: "accueil": "pont"): / then opens it, and /index.html stays the home.
@@ -94,6 +97,7 @@ const ECRAN_PLUGIN = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const accueilPlugin = () => {
   let a = CFG.accueil; try { a = JSON.parse(fs.readFileSync(path.join(KIT, 'os-config.json'), 'utf8')).accueil; } catch (_) { }
   const [nom, ecran] = String(a || '').split('#');
+  if (nom === 'bureau') return '/bureau/';
   const web = nom && !['kit', 'orbite'].includes(nom) && pluginWeb(nom);
   try { return web && fs.statSync(path.join(web, 'index.html')).isFile() ? '/plugins/' + nom + '/' + (ECRAN_PLUGIN.test(ecran || '') ? '#' + ecran : '') : null; } catch (_) { return null; }
 };
@@ -1398,14 +1402,14 @@ async function listConnecteurs() {
    and nothing else; no command is ever built from what the model writes. The model is the level of the line « jarvis »
    in systeme/modeles.md. */
 const JARVIS_PAGES = {
-  accueil: 'Accueil : le second cerveau en 3D', projets: 'Projets : les projets, leurs jalons et leurs décisions',
+  bureau: 'Bureau : le point du jour, les questions en attente et les points ouverts (l’accueil)', accueil: 'Second cerveau : tout le workspace en 3D', projets: 'Projets : les projets, leurs jalons et leurs décisions',
   videos: 'Vidéos : le vivier des idées de vidéos, la production et les prochaines sorties', skills: 'Skills : le catalogue des skills',
   connecteurs: 'Connecteurs : les outils branchés', routines: 'Routines : ce qui tourne, le coût et le planning',
   fichiers: 'Fichiers : l’arbre du workspace', bibliotheque: 'Bibliothèque : les images et les PDF', outbox: 'Outbox : ce qui attend ma validation',
   reglages: 'Réglages : l’affichage, les domaines et les types'
 };
 const JARVIS_MAX = 500, JARVIS_DELAI = 60000;
-const jarvisAdresse = id => ({ accueil: '/', skills: '/competences/' }[id] || '/' + id + '/');
+const jarvisAdresse = id => ({ accueil: '/index.html', skills: '/competences/' }[id] || '/' + id + '/');
 const jarvisAppPresente = app => ['/Applications', '/System/Applications', '/System/Library/CoreServices', path.join(require('os').homedir(), 'Applications')].some(d => fs.existsSync(path.join(d, app + '.app')));
 function jarvisApps() {
   let liste = []; try { liste = JSON.parse(fs.readFileSync(path.join(KIT, 'config', 'jarvis.json'), 'utf8')).apps || []; } catch (_) { }
@@ -1531,6 +1535,28 @@ function finDe(root, type) {
 }
 function countQuestions(root) {
   return readText(path.join(root, 'bureau', 'questions.md')).split(/\r?\n/).filter(l => /^\s*[-*]\s+\S/.test(l)).length;
+}
+
+/* AIOS: the Bureau (bureau/, /local/bureau), the home page: what is on the desk this morning. The latest point du jour
+   (bureau/points/, written each night by the tidying), the open points of bureau/points-ouverts.md without the paused
+   projects (they wait for the weekly review), the questions of the tidying, the comments left on fiches, and how many
+   files wait in the Outbox. Read only: nothing here writes. */
+function bureauDuJour() {
+  const root = workspaceRoot();
+  if (!root) return { error: 'Aucun workspace défini (config/workspace.json)' };
+  const corps = t => t.replace(/^---[ \t]*\n[\s\S]*?\n---[ \t]*(?:\n|$)/, '');
+  let point = null;
+  try {
+    const noms = fs.readdirSync(path.join(root, 'bureau', 'points')).filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n)).sort(), n = noms[noms.length - 1];
+    if (n) point = { date: n.slice(0, 10), chemin: 'bureau/points/' + n, texte: corps(readText(path.join(root, 'bureau', 'points', n))) };
+  } catch (_) { }
+  const parties = corps(readText(path.join(root, 'bureau', 'points-ouverts.md'))).split(/^(?=## )/m).filter(p => p.startsWith('## ') && !/pause/i.test(p.split('\n')[0]));
+  const actifs = parties.find(p => /actifs/i.test(p.split('\n')[0])) || '';
+  let commentaires = []; try { commentaires = readNotes(); } catch (_) { }
+  let outbox = 0; try { outbox = listOutbox().entrees.length; } catch (_) { }
+  return { aujourdhui: dayKey(new Date()), point,
+    pointsOuverts: { chemin: 'bureau/points-ouverts.md', texte: parties.join('\n').trim(), projets: (actifs.match(/^### /gm) || []).length },
+    questions: countQuestions(root), commentaires: commentaires.map(c => ({ fiche: c.fiche || '' })), outbox };
 }
 
 /* projects: the slug and title of each project of projets/, the files each cites in Livrables or Sources, and the folders it cites */
@@ -2561,7 +2587,7 @@ function needsFirstRefresh() {
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.gif': 'image/gif', '.mp4': 'video/mp4', '.txt': 'text/plain' };
 const PUBLIC_FILES = new Set(['index.html', 'os.html', 'copy.css', 'copy.js', 'shell-extras.js', 'view-transitions.js', 'widgets.html']);
-const PUBLIC_DIRS = ['assets', 'brain', 'views', 'fichiers', 'bibliotheque', 'projets', 'competences', 'connecteurs', 'outbox', 'reglages', 'routines', 'videos', 'jarvis', 'orbite', 'disque'];
+const PUBLIC_DIRS = ['assets', 'brain', 'views', 'bureau', 'fichiers', 'bibliotheque', 'projets', 'competences', 'connecteurs', 'outbox', 'reglages', 'routines', 'videos', 'jarvis', 'orbite', 'disque'];
 const DEFAUT_FILES = new Set(['assets/home-orb-mini.js', 'brain/_icons.js', 'brain/snapshot-expansions.js', 'brain/snapshot.js', 'data/arms-usage.js', 'data/snapshot.js']);
 function publicFile(p2) {
   let rel; try { rel = decodeURIComponent(p2).replace(/^\/+/, ''); } catch (_) { return null; }
@@ -2648,6 +2674,7 @@ const server = http.createServer(async (req, res) => {
     if (p2 === '/local/routines' && !post) { try { return sendJson(res, lireRoutines()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/reglages' && !post) { try { return sendJson(res, lireReglages()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/fil' && !post) { try { return sendJson(res, await listFil(u.searchParams.get('heures'))); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
+    if (p2 === '/local/bureau' && !post) { try { return sendJson(res, bureauDuJour()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     if (p2 === '/local/outbox' && !post) { try { return sendJson(res, await listOutbox()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
     /* ---- the 3D home ---- */
     if (p2 === '/local/orbite/arbre' && !post) { try { return sendJson(res, orbiteArbre()); } catch (e) { return sendJson(res, { error: e.message }, e.status || 500); } }
@@ -2780,6 +2807,8 @@ const server = http.createServer(async (req, res) => {
     if (p2 === '/orbite/') return serveFile(req, res, path.join(KIT, 'orbite', 'index.html'));
     if (p2 === '/disque') { res.writeHead(302, { Location: '/disque/' }); return res.end(); }
     if (p2 === '/disque/') return serveFile(req, res, path.join(KIT, 'disque', 'index.html'));
+    if (p2 === '/bureau') { res.writeHead(302, { Location: '/bureau/' }); return res.end(); }
+    if (p2 === '/bureau/') return serveFile(req, res, path.join(KIT, 'bureau', 'index.html'));
     if (p2 === '/outbox/') return serveFile(req, res, path.join(KIT, 'outbox', 'index.html'));
     if (p2 === '/reglages/') return serveFile(req, res, path.join(KIT, 'reglages', 'index.html'));
     if (p2 === '/routines/') return serveFile(req, res, path.join(KIT, 'routines', 'index.html'));
