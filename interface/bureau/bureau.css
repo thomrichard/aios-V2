@@ -35,3 +35,23 @@
 .md a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-bord)}
 .md code{font:12.5px var(--mono);padding:1px 6px;border-radius:4px;background:var(--accent-doux);color:var(--accent)}
 .md strong{font-weight:600}
+
+.large{flex:none;width:100%}
+.aide{margin:0;font-size:13px;color:var(--texte-doux)}
+.lignes{list-style:none;margin:0;padding:0}
+.ligne{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 0;border-top:1px solid var(--bord)}
+.ligne:first-child{border-top:0}
+.ligne .titre{font-weight:600;color:var(--texte);cursor:pointer;border:0;background:none;padding:0;font:600 14px var(--police);text-align:left}
+.ligne .titre:hover{color:var(--accent)}
+.ligne .sous{flex-basis:100%;font-size:13px;color:var(--texte-doux)}
+.ligne .quand{margin-left:auto;font:500 11px var(--mono);color:var(--texte-pale)}
+.puce{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:9999px;border:1px solid var(--bord);color:var(--texte-doux)}
+.puce.attente{border-color:var(--accent-bord);color:var(--accent)}
+.ouvrir-fichier{font:500 12px var(--police);color:var(--accent);background:none;border:0;padding:0;cursor:pointer;border-bottom:1px solid var(--accent-bord)}
+.ouvrir-fichier[disabled]{color:var(--texte-pale);border:0;cursor:default}
+.groupe{margin-top:14px}
+.groupe:first-child{margin-top:4px}
+.groupe h3{margin:0 0 2px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--texte-pale)}
+.groupe h3 button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.groupe h3 button:hover{color:var(--accent)}
+#encours-tout{margin-top:10px}
