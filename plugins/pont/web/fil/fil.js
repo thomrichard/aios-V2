@@ -165,4 +165,6 @@
   addEventListener('focus', charger);
   dessinerFil();
   charger();
+  /* Réglages > Affichage changé ailleurs : la page se recharge avec la nouvelle couleur, le nouveau mode ou la nouvelle police */
+  addEventListener('storage', (ev) => { if (ev.key === 'sm4rt-apparence') location.reload(); });
 })();

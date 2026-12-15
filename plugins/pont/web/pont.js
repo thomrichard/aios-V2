@@ -13,8 +13,13 @@
   }
   const T = G3.T;
   const nf = new Intl.NumberFormat('fr-FR');
-  const COUL = { c: '#3FD4FF', c2: '#A9EEFF', c3: '#E8FBFF', a: '#FFB547', o: '#FF7A3D' };
-  const MONO = '"JetBrains Mono", ui-monospace, monospace', UI = '"Space Grotesk", system-ui, sans-serif';
+  /* Couleurs et police : celles de Réglages > Affichage (palette.js) ; sans lui, le bleu du pont */
+  const PAL = window.PontPalette || { jour: false, c: '#3FD4FF', c2: '#A9EEFF', c3: '#E8FBFF', a: '#FFB547', o: '#FF7A3D', blanc: '#F4FDFF',
+    fond: '#02070c', ecranHaut: '#092435', ecranBas: '#030e17', etoiles: '#6FBFE0', etoilesOpacite: 0.45, ciel: ['#0d1d29', '#193542', '#306378'], cielBande: 1, bloom: 0.34, ui: '"Space Grotesk", system-ui, sans-serif' };
+  const COUL = { c: PAL.c, c2: PAL.c2, c3: PAL.c3, a: PAL.a, o: PAL.o };
+  const rgbDe = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const rgba = (h, a) => `rgba(${rgbDe(h).join(',')},${a})`;
+  const MONO = '"JetBrains Mono", ui-monospace, monospace', UI = PAL.ui;
   const DEG = Math.PI / 180;
   const enc = encodeURIComponent;
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -168,25 +173,25 @@
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     chanfrein(ctx, W, H, 36);
-    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(9,36,53,0.97)'); g.addColorStop(1, 'rgba(3,14,23,0.96)');
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, rgba(PAL.ecranHaut, 0.97)); g.addColorStop(1, rgba(PAL.ecranBas, 0.96));
     ctx.fillStyle = g; ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(63,212,255,0.85)'; ctx.stroke();
-    ctx.fillStyle = 'rgba(63,212,255,0.06)'; ctx.fillRect(4, 4, W - 8, 84);
+    ctx.lineWidth = 4; ctx.strokeStyle = rgba(COUL.c, 0.85); ctx.stroke();
+    ctx.fillStyle = rgba(COUL.c, 0.06); ctx.fillRect(4, 4, W - 8, 84);
     ctx.textBaseline = 'alphabetic';
     ctx.letterSpacing = '3px'; ctx.font = `23px ${MONO}`; ctx.fillStyle = COUL.c;
     ctx.fillText(d.entete, m, 60);
-    ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(169,238,255,0.75)';
+    ctx.textAlign = 'right'; ctx.fillStyle = rgba(COUL.c2, 0.75);
     ctx.fillText(d.adresse || '', W - m, 60); ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(63,212,255,0.45)'; ctx.fillRect(m, 82, W - 2 * m, 2);
+    ctx.fillStyle = rgba(COUL.c, 0.45); ctx.fillRect(m, 82, W - 2 * m, 2);
     ctx.letterSpacing = '5px';
     const tn = ajuster(ctx, d.nom.toUpperCase(), 700, UI, 78, W - 2 * m);
-    ctx.font = `700 ${tn}px ${UI}`; ctx.fillStyle = '#F4FDFF'; ctx.fillText(d.nom.toUpperCase(), m, 96 + tn * 0.82);
+    ctx.font = `700 ${tn}px ${UI}`; ctx.fillStyle = PAL.blanc; ctx.fillText(d.nom.toUpperCase(), m, 96 + tn * 0.82);
     const xl = W * 0.47 - m, yN = 352;
     ctx.letterSpacing = '0px';
     const ch = d.chiffre === undefined || d.chiffre === null ? '' : String(d.chiffre);
     if (ch) {
       const tc = ajuster(ctx, ch, 400, MONO, 118, xl);
-      ctx.font = `${tc}px ${MONO}`; ctx.fillStyle = '#FFFFFF'; ctx.fillText(ch, m, yN);
+      ctx.font = `${tc}px ${MONO}`; ctx.fillStyle = PAL.blanc; ctx.fillText(ch, m, yN);
       const lx = m + ctx.measureText(ch).width + 14;
       ctx.font = `27px ${MONO}`; ctx.fillStyle = COUL.c; ctx.letterSpacing = '2px';
       if (lx + ctx.measureText(d.unite || '').width < W * 0.47) ctx.fillText(d.unite || '', lx, yN);
@@ -206,14 +211,14 @@
         ctx.font = `21px ${MONO}`; ctx.textAlign = 'right'; ctx.fillStyle = l.alerte ? COUL.o : COUL.c2;
         ctx.fillText(l.v, W - m, y); wt = wc - ctx.measureText(l.v).width - 16; ctx.textAlign = 'left';
       }
-      ctx.font = `600 27px ${UI}`; ctx.fillStyle = '#F4FDFF';
+      ctx.font = `600 27px ${UI}`; ctx.fillStyle = PAL.blanc;
       ctx.fillText(couper(ctx, l.t, wt), x0, y);
       if (l.barre !== undefined) {
-        ctx.fillStyle = 'rgba(63,212,255,0.18)'; ctx.fillRect(x0, y + 12, wc, 5);
+        ctx.fillStyle = rgba(COUL.c, 0.18); ctx.fillRect(x0, y + 12, wc, 5);
         ctx.fillStyle = COUL.c; ctx.fillRect(x0, y + 12, Math.max(4, wc * clamp(l.barre)), 5);
-      } else { ctx.fillStyle = 'rgba(63,212,255,0.14)'; ctx.fillRect(x0, y + 14, wc, 1.5); }
+      } else { ctx.fillStyle = rgba(COUL.c, 0.14); ctx.fillRect(x0, y + 14, wc, 1.5); }
     });
-    ctx.letterSpacing = '3px'; ctx.font = `18px ${MONO}`; ctx.fillStyle = 'rgba(169,238,255,0.7)';
+    ctx.letterSpacing = '3px'; ctx.font = `18px ${MONO}`; ctx.fillStyle = rgba(COUL.c2, 0.7);
     ctx.fillText('CLIC : OUVRIR L’ONGLET', m, H - 40);
     ctx.restore();
   }
@@ -267,13 +272,13 @@
   renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = T.NoToneMapping;
   hote.append(renderer.domElement);
   const scene = new T.Scene();
-  scene.background = new T.Color('#02070c');
+  scene.background = new T.Color(PAL.fond);
   const camera = new T.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 400);
   const cam = { yaw: 0, pitch: 0, x: 0, y: 0, z: 0 };
   function appliquer(c, p) { c.position.set(p.x, p.y, p.z); c.rotation.set(p.pitch, -p.yaw, 0, 'YXZ'); c.updateMatrixWorld(); }
   const composer = new G3.EffectComposer(renderer, new T.WebGLRenderTarget(innerWidth * dpr, innerHeight * dpr, { type: T.HalfFloatType, samples: 4 }));
   composer.addPass(new G3.RenderPass(scene, camera));
-  const bloom = new G3.UnrealBloomPass(new T.Vector2(innerWidth, innerHeight), 0.34, 0.2, 0.66);
+  const bloom = new G3.UnrealBloomPass(new T.Vector2(innerWidth, innerHeight), PAL.bloom, 0.2, 0.66);
   composer.addPass(bloom);
   /* la sortie en sRGB (le rôle d'OutputPass, absent de la copie de three.js du socle) */
   composer.addPass(new G3.ShaderPass({ uniforms: { tDiffuse: { value: null } },
@@ -282,8 +287,9 @@
 
   scene.add(new T.Mesh(new T.SphereGeometry(200, 32, 16), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false,
+    uniforms: { bas: { value: new T.Color(PAL.ciel[0]) }, haut: { value: new T.Color(PAL.ciel[1]) }, bande: { value: new T.Color(PAL.ciel[2]) }, fort: { value: PAL.cielBande } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec3 vD; void main(){ vec3 d = normalize(vD); vec3 c = mix(vec3(0.004,0.012,0.022), vec3(0.01,0.035,0.055), smoothstep(-0.6, 0.7, d.y)); c += vec3(0.02,0.09,0.13) * pow(1.0 - abs(d.y + 0.08), 10.0); gl_FragColor = vec4(c, 1.0); }',
+    fragmentShader: 'uniform vec3 bas; uniform vec3 haut; uniform vec3 bande; uniform float fort; varying vec3 vD; void main(){ vec3 d = normalize(vD); vec3 c = mix(bas, haut, smoothstep(-0.6, 0.7, d.y)); c = mix(c, bande, fort * pow(1.0 - abs(d.y + 0.08), 10.0)); gl_FragColor = vec4(c, 1.0); }',
   })));
   {
     const n = 1400, pos = new Float32Array(n * 3);
@@ -292,7 +298,7 @@
       pos.set([r * s * Math.cos(th), r * u, r * s * Math.sin(th)], i * 3);
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    scene.add(new T.Points(g, new T.PointsMaterial({ color: 0x6fbfe0, size: 1.4, sizeAttenuation: false, transparent: true, opacity: 0.45, depthWrite: false })));
+    scene.add(new T.Points(g, new T.PointsMaterial({ color: PAL.etoiles, size: 1.4, sizeAttenuation: false, transparent: true, opacity: PAL.etoilesOpacite, depthWrite: false })));
   }
   const ligne = (pts, couleur, op = 1) => new T.Line(new T.BufferGeometry().setFromPoints(pts),
     new T.LineBasicMaterial({ color: couleur, transparent: true, opacity: op, depthWrite: false }));
@@ -322,7 +328,7 @@
     const a = s * PAS; mesh.position.set(Math.sin(a) * R, 3.55, -Math.cos(a) * R); mesh.lookAt(0, 3.55, 0);
     mesh.userData.dessin = () => {
       const c = cv.getContext('2d'); c.clearRect(0, 0, 1024, 112); c.textBaseline = 'middle'; c.textAlign = 'center';
-      c.letterSpacing = '10px'; c.font = `700 56px ${UI}`; c.fillStyle = '#F4FDFF';
+      c.letterSpacing = '10px'; c.font = `700 56px ${UI}`; c.fillStyle = PAL.blanc;
       const txt = S.nom.toUpperCase(); const w = c.measureText(txt).width;
       c.fillText(txt, 512, 50);
       c.letterSpacing = '3px'; c.font = `24px ${MONO}`; c.fillStyle = COUL.a; c.textAlign = 'right'; c.fillText(`0${s + 1}`, 512 - w / 2 - 24, 52);
@@ -537,17 +543,13 @@
   }
 
   /* ---------- Les pages, vues de l'intérieur (même adresse que le pont) ---------- */
-  /* Le menu de gauche de la page se cache (le pont a le sien) et ses couleurs passent au bleu du pont ;
-     ?couleurs=origine garde celles de SM4RT. Échap et « / » dans la page reviennent au pont. */
-  const BLEU = params.get('couleurs') === 'origine' ? '' : 'html[data-mode][data-couleur]{--fond:#02070c;--accent:#3FD4FF;--accent-rgb:63,212,255;--accent-2:#A9EEFF;--accent-texte:#021018;--ligne-rgb:63,212,255;'
-    + '--texte:#E8FBFF;--texte-doux:#A3CFDD;--texte-pale:#7BA8B8;--panneau-haut:rgba(63,212,255,.075);--panneau-bas:rgba(63,212,255,.02);--surface-2:rgba(63,212,255,.07);'
-    + '--noeud:#051520;--rail-fond:rgba(3,12,19,.92);--code-fond:rgba(0,8,14,.45);--ombre:0 12px 32px rgba(0,0,0,.45);--grille:.045;--halo:.16;'
-    + '--ok:#4ADE80;--ok-rgb:74,222,128;--attention:#FFB547;--attention-rgb:255,181,71;--danger:#FF7A3D;color-scheme:dark}';
+  /* Le menu de gauche de la page se cache (le pont a le sien) ; la page garde les couleurs choisies dans Réglages > Affichage,
+     comme le pont. Échap et « / » dans la page reviennent au pont. */
   function habiller(f) {
     let d; try { d = f.contentDocument; } catch (_) { return; }
     if (!d || !d.head) return;
     const st = d.createElement('style');
-    st.textContent = '#menu{display:none!important}body.avec-menu{--menu-larg:0px!important}body.avec-menu #reglages{left:12px!important}' + BLEU;
+    st.textContent = '#menu{display:none!important}body.avec-menu{--menu-larg:0px!important}body.avec-menu #reglages{left:12px!important}';
     d.head.append(st);
     const w = f.contentWindow;
     w.addEventListener('keydown', (ev) => {
@@ -627,7 +629,7 @@
     const k = W / 380, cx = W / 2, cy = H / 2;
     const cible = J.phase === 'analyse' ? 0.32 : 0.1 + 0.08 * Math.abs(Math.sin(t * 1.3));
     J.niveau += (cible - J.niveau) * (1 - Math.exp(-dt * 14));
-    const L = J.niveau, col = J.phase === 'analyse' ? [255, 181, 71] : [63, 212, 255];
+    const L = J.niveau, col = rgbDe(J.phase === 'analyse' ? COUL.a : COUL.c);
     const rgba = (a) => `rgba(${col[0]},${col[1]},${col[2]},${a})`;
     const vit = J.phase === 'analyse' ? 3.2 : 1;
     rctx.clearRect(0, 0, W, H); rctx.save(); rctx.translate(cx, cy);
@@ -687,9 +689,9 @@
       const x = W / 2 + (d - centre) / span * W / 2, a = 1 - Math.abs(d - centre) / span;
       const m = ((d % 360) + 360) % 360, mur = Math.abs(m / PAS_DEG - Math.round(m / PAS_DEG)) < 1e-6;
       const haut = mur ? 0.62 : m % 15 === 0 ? 0.36 : 0.2;
-      gctx.strokeStyle = `rgba(63,212,255,${0.15 + 0.7 * a})`; gctx.lineWidth = dpr;
+      gctx.strokeStyle = rgba(COUL.c, 0.15 + 0.7 * a); gctx.lineWidth = dpr;
       gctx.beginPath(); gctx.moveTo(x, H); gctx.lineTo(x, H - H * haut); gctx.stroke();
-      if (mur) { gctx.fillStyle = `rgba(169,238,255,${0.2 + 0.8 * a})`; gctx.fillText(SECTEURS[Math.round(m / PAS_DEG) % N].court, x + 16 * dpr, 0); }
+      if (mur) { gctx.fillStyle = rgba(COUL.c2, 0.2 + 0.8 * a); gctx.fillText(SECTEURS[Math.round(m / PAS_DEG) % N].court, x + 16 * dpr, 0); }
     }
     gctx.fillStyle = COUL.a; gctx.beginPath(); gctx.moveTo(W / 2 - 6 * dpr, 0); gctx.lineTo(W / 2 + 6 * dpr, 0); gctx.lineTo(W / 2, 9 * dpr); gctx.closePath(); gctx.fill();
   }
@@ -813,6 +815,14 @@
   }
 
   /* ---------- Le démarrage ---------- */
+  /* Réglages > Affichage changé ailleurs (une page dépliée, un autre onglet) : le pont se recharge à sa place,
+     sans l'intro, sur le même mur ou la même page, avec la nouvelle couleur, le nouveau mode ou la nouvelle police. */
+  addEventListener('storage', (ev) => {
+    if (ev.key !== 'sm4rt-apparence') return;
+    const u = new URL(location.href); u.searchParams.set('sans-intro', '1');
+    u.hash = etat.page && !etat.page.ecran.virtuel ? etat.page.ecran.id : `mur-${etat.secteur + 1}`;
+    history.replaceState(null, '', u.href); location.reload(); /* replace() seul ne recharge pas une adresse qui ne change que par son # */
+  });
   async function demarrer() {
     try { await Promise.race([Promise.all([`700 40px ${UI}`, `600 30px ${UI}`, `24px ${MONO}`].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch (_) { }
     redessinerTout(); redimensionner(); majBoussole(); majStatut();

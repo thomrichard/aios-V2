@@ -117,13 +117,15 @@
     attente(pend);
   }
   function affichage() {
-    const a = window.Apparence ? Apparence.get() : { mode: 'nuit', couleur: 'turquoise' };
+    const a = window.Apparence ? Apparence.get() : { mode: 'nuit', couleur: 'turquoise', police: 'systeme' };
+    const polices = [['systeme', 'Système', 'system-ui,sans-serif'], ['space', 'Space Grotesk', '"Space Grotesk",sans-serif'], ['outfit', 'Outfit', 'Outfit,sans-serif']];
     const teintes = [['turquoise', '#2EE6C9'], ['braise', '#FF7A45'], ['glacier', '#4DA8FF'], ['violet', '#A594FF']];
     return `<div class="titre-section"><h2>Affichage</h2><span class="etiquette">ce navigateur · tout de suite</span></div>
-      <p class="aide">Il change tout de suite, sur toutes les pages de l’interface, dans ce navigateur. Rien ne s’écrit dans le workspace.</p>
+      <p class="aide">Il change tout de suite, sur toutes les pages de l’interface et sur le pont, dans ce navigateur. Rien ne s’écrit dans le workspace.</p>
       <div class="bloc">
         <div class="ligne-r"><span>Mode</span><div class="seg" role="group" aria-label="Mode">${['nuit', 'jour', 'auto'].map(x => `<button type="button" data-mode="${x}" aria-pressed="${a.mode === x}">${x}</button>`).join('')}</div></div>
         <div class="ligne-r"><span>Couleur</span><div class="teintes" role="group" aria-label="Couleur">${teintes.map(([n, hex]) => `<button type="button" class="teinte" data-couleur="${n}" style="background:${hex}" aria-pressed="${a.couleur === n}" aria-label="${n}" title="${n}"></button>`).join('')}</div></div>
+        <div class="ligne-r"><span>Police</span><div class="seg" role="group" aria-label="Police">${polices.map(([n, nom, f]) => `<button type="button" data-police="${n}" style="font-family:${esc(f)}" aria-pressed="${a.police === n}">${nom}</button>`).join('')}</div></div>
       </div>
       <p class="aide pale">Bientôt ici : la couleur de chaque domaine, et d’autres réglages d’affichage.</p>`;
   }
@@ -271,9 +273,10 @@
   /* ---------------------------- events ---------------------------- */
   $('onglets').addEventListener('click', e => { const b = e.target.closest('[data-onglet]'); if (!b) return; S.onglet = b.dataset.onglet; S.sel = {}; store.set('onglet', S.onglet); dessine(); });
   $('contenu').addEventListener('click', e => {
-    const mo = e.target.closest('button[data-mode]'), co = e.target.closest('button[data-couleur]');
+    const mo = e.target.closest('button[data-mode]'), co = e.target.closest('button[data-couleur]'), po = e.target.closest('button[data-police]');
     if (mo && window.Apparence) { Apparence.set({ mode: mo.dataset.mode }); return dessine(); }
     if (co && window.Apparence) { Apparence.set({ couleur: co.dataset.couleur }); return dessine(); }
+    if (po && window.Apparence) { Apparence.set({ police: po.dataset.police }); return dessine(); }
     const b = e.target.closest('[data-act]'); if (b) geste(b.dataset.act, b);
   });
   $('contenu').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.br; if (k) S.br[k] = e.target.value; });
