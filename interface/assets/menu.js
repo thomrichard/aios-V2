@@ -1,16 +1,18 @@
-/* SM4RT menu: the left menu shared by every page of the socle (the home and its Orbes 3D and Disque, Projets, Skills,
+/* SM4RT menu: the left menu shared by every page of the socle (the Bureau, the home; the Second cerveau and its Orbes 3D and Disque, Projets, Skills,
    Connecteurs, Routines, Fichiers, Outbox, and Réglages at the bottom; Vidéos, Jarvis and Bibliothèque stay out of it for now,
    their pages still answer at their address). A page asks for it with <body data-page="projets"> and this script,
    nothing else. It folds to a narrow rail (kept in this browser, the same for every page), marks the page you are on,
    shows how many files wait for your validation in the Outbox, and refreshes the data (routines, skills, connectors, usage). In the shell's
-   frames, a click asks the shell to change tab (message sm4rt-menu); on its own, a page links to the others.
+   frames, a click asks the shell to change tab (message sm4rt-menu); on its own, a page links to the others. The Bureau is
+   a page of its own, not a tab of the shell: from the shell, a click on it leaves the shell for /bureau/.
    The list of tabs is also published as window.SM4RT_MENU ({ id, nom, adresse }, Réglages last), even on a page
    without data-page: a plugin that shows the socle's tabs (plugins/pont/) reads it here, so it follows the menu. */
 (() => {
   'use strict';
   /* id, label, address on its own, icon */
   const ITEMS = [
-    ['accueil', 'Accueil', '/', '<path d="M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1z"/>'],
+    ['bureau', 'Bureau', '/bureau/', '<rect x="2.5" y="4" width="15" height="10" rx="1.5"/><path d="M7 17.5h6M10 14v3.5M5.5 7.5h5M5.5 10.5h3"/>'],
+    ['accueil', 'Second cerveau', '/index.html', '<path d="M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1z"/>'],
     ['projets', 'Projets', '/projets/', '<rect x="3" y="3" width="14" height="14" rx="3"/><path d="M7 7v6M10 7v3M13 7v5"/>'],
     ['skills', 'Skills', '/competences/', '<path d="M11 2 4 11h5l-1 7 7-9h-5l1-7z"/>'],
     ['connecteurs', 'Connecteurs', '/connecteurs/', '<path d="M7.5 2.5v4M12.5 2.5v4M5 6.5h10v3a5 5 0 0 1-10 0z"/><path d="M10 14.5v3"/>'],
@@ -24,6 +26,8 @@
   /* a file opened above another page (assets/calque.js) has no menu */
   if (new URLSearchParams(location.search).has('calque')) return;
   const embedded = window !== parent;
+  /* the pages that are not a tab of the shell */
+  const HORS_SHELL = new Set(['bureau']);
   const store = {
     get(k, d) { try { const v = localStorage.getItem('sm4rt-menu:' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } },
     set(k, v) { try { localStorage.setItem('sm4rt-menu:' + k, JSON.stringify(v)); } catch (_) { } }
@@ -64,6 +68,7 @@
   nav.addEventListener('click', e => {
     const a = e.target.closest('a[data-menu]'); if (!a) return;
     if (a.getAttribute('aria-current') === 'page') { e.preventDefault(); return; }
+    if (embedded && HORS_SHELL.has(a.dataset.menu)) { e.preventDefault(); top.location.href = a.href; return; }
     if (embedded) { e.preventDefault(); parent.postMessage({ type: 'sm4rt-menu', vue: a.dataset.menu }, '*'); }
   });
 

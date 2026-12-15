@@ -1,0 +1,37 @@
+/* SM4RT Bureau: what is proper to the Bureau page. The look (variables, night and day, colours, police) and the shared
+   pieces (buttons, panels, toast) live in ../assets/theme.css. */
+
+.fil-ariane{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#ici{color:var(--texte-doux)}
+.tete{display:flex;flex-direction:column;gap:8px}
+.tete h1{margin:0;font:600 40px/1.05 var(--police-titre);letter-spacing:-.03em}
+.tete p{margin:0;font-size:15px;color:var(--texte-doux);max-width:90ch}
+.avis{padding:12px 16px;border-radius:var(--rayon-petit);border:1px solid rgba(var(--attention-rgb),.4);background:var(--attention-doux);font-size:13px}
+
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tuile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px 18px;text-align:left;color:var(--texte);font:inherit;cursor:pointer}
+.tuile:hover{border-color:var(--accent-bord)}
+.tuile b{font:600 34px/1 var(--police-titre);letter-spacing:-.02em}
+.tuile.calme b{color:var(--texte-pale)}
+.tuile.chaud b{color:var(--accent)}
+.tuile span{font-size:13px;color:var(--texte-doux)}
+
+.corps{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.bloc{flex:1 1 440px;min-width:0;padding:20px 22px}
+.bloc-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.bloc-tete h2{margin:0;font:600 20px var(--police-titre)}
+.vide{margin:6px 0 0;color:var(--texte-doux);font-size:14px}
+
+.md{font-size:14px;line-height:1.6;color:var(--texte)}
+.md h1{display:none}
+.md h2{margin:18px 0 6px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--texte-pale)}
+.md h2:first-child{margin-top:4px}
+.md h3{margin:14px 0 4px;font:600 14px var(--police)}
+.md h3 a{color:var(--texte)}
+.md ul{margin:0;padding-left:18px}
+.md li{margin:4px 0}
+.md li::marker{color:var(--accent)}
+.md p{margin:6px 0}
+.md a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-bord)}
+.md code{font:12.5px var(--mono);padding:1px 6px;border-radius:4px;background:var(--accent-doux);color:var(--accent)}
+.md strong{font-weight:600}
