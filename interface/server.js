@@ -1533,14 +1533,27 @@ function finDe(root, type) {
   }
   return 'clos';
 }
+/* the end statuses of every type of systeme/metadonnees.md (its column Fin), clos for a type it does not name */
+function finsParType(root) {
+  const fins = new Map();
+  for (const r of tablesOf(readText(path.join(root, 'systeme', 'metadonnees.md')), 'Type')) {
+    const f = String(r.Fin || '').split(',').map(s => s.trim()).filter(s => s && s !== '—');
+    if (r.Type) fins.set(r.Type.replace(/`/g, '').trim(), f.length ? f : ['clos']);
+  }
+  return fins;
+}
 function countQuestions(root) {
   return readText(path.join(root, 'bureau', 'questions.md')).split(/\r?\n/).filter(l => /^\s*[-*]\s+\S/.test(l)).length;
 }
 
 /* AIOS: the Bureau (bureau/, /local/bureau), the home page: what is on the desk this morning. The latest point du jour
    (bureau/points/, written each night by the tidying), the open points of bureau/points-ouverts.md without the paused
-   projects (they wait for the weekly review), the questions of the tidying, the comments left on fiches, and how many
-   files wait in the Outbox. Read only: nothing here writes. */
+   projects (they wait for the weekly review), the questions of the tidying, the comments left on fiches, how many
+   files wait in the Outbox, the projects under way, and the fiches not validated yet (what is done is put away: it
+   is not on the desk). Read only: nothing here writes. */
+const BUREAU_HORS = ['archives/', 'systeme/', 'skills/', 'interface/', 'bureau/', 'journal/', 'memory/', 'projets/', 'vues/', 'outbox/', 'plugins/', 'inbox/'];
+/* the types that live on (a view kept up to date, a knowledge, a project shown on its own) or close themselves (a bilan) */
+const BUREAU_TYPES_HORS = new Set(['projet', 'processus', 'tableau', 'concept', 'entretien', 'cloture', 'point', 'okr', 'idee', 'routeur']);
 function bureauDuJour() {
   const root = workspaceRoot();
   if (!root) return { error: 'Aucun workspace défini (config/workspace.json)' };
@@ -1554,9 +1567,34 @@ function bureauDuJour() {
   const actifs = parties.find(p => /actifs/i.test(p.split('\n')[0])) || '';
   let commentaires = []; try { commentaires = readNotes(); } catch (_) { }
   let outbox = 0; try { outbox = listOutbox().entrees.length; } catch (_) { }
+  /* the projects under way: neither ended nor paused, with their next step */
+  let projets = [], enPause = 0;
+  try {
+    const lp = listProjects(), fin = lp.fin || ['clos', 'abandonne'], pause = ['en-pause', 'bloque'];
+    const vivants = (lp.projets || []).filter(p => !fin.includes(p.statut));
+    enPause = vivants.filter(p => pause.includes(p.statut)).length;
+    projets = vivants.filter(p => !pause.includes(p.statut)).sort((a, b) => (b.m || 0) - (a.m || 0))
+      .map(p => ({ chemin: p.path, slug: p.slug, titre: p.titre, prochaine: p.prochaine, echeance: p.echeance, maj: p.maj }));
+  } catch (_) { }
+  /* the fiches not validated yet: a type whose work ends (a deliverable, a report…), not at its end status, made in a
+     session (no source:), outside the system's folders; with the file each one describes, if any (a picture, a PDF) */
+  let enCours = [];
+  try {
+    const all = listFiles(), fins = finsParType(root), lourds = heavyDir(root), voisins = new Map(), idx = outboxProjects(root);
+    for (const f of all.files) { const d = path.posix.dirname(f.p); if (!voisins.has(d)) voisins.set(d, []); voisins.get(d).push(f); }
+    const titres = new Map(projets.map(p => [p.slug, p.titre]));
+    enCours = all.files.filter(f => f.h && f.h.type && f.h.statut && !f.h.source && !f.g && !BUREAU_TYPES_HORS.has(f.h.type)
+      && !BUREAU_HORS.some(h => f.p.startsWith(h)) && !(fins.get(f.h.type) || ['clos']).includes(f.h.statut)).map(f => {
+      const h = f.h, slug = projectOfFile(idx, f.p, h) || '', pr = idx.bySlug.get(slug), c = ficheCible(f, voisins, lourds);
+      return { p: f.p, titre: f.t || path.posix.basename(f.p, '.md'), type: h.type, statut: h.statut, resume: h.resume || '',
+        maj: /^\d{4}-\d{2}-\d{2}$/.test(h.maj || '') ? h.maj : dayKey(new Date(f.m)), m: f.m,
+        projet: slug, projetTitre: slug ? (titres.get(slug) || (pr && pr.titre) || slug) : '',
+        cible: c && !c.lourd ? { chemin: c.chemin, nom: c.nom } : c ? { nom: c.nom, lourd: true } : null };
+    }).sort((a, b) => b.maj.localeCompare(a.maj) || b.m - a.m);
+  } catch (_) { }
   return { aujourdhui: dayKey(new Date()), point,
     pointsOuverts: { chemin: 'bureau/points-ouverts.md', texte: parties.join('\n').trim(), projets: (actifs.match(/^### /gm) || []).length },
-    questions: countQuestions(root), commentaires: commentaires.map(c => ({ fiche: c.fiche || '' })), outbox };
+    questions: countQuestions(root), commentaires: commentaires.map(c => ({ fiche: c.fiche || '' })), outbox, projets, enPause, enCours };
 }
 
 /* projects: the slug and title of each project of projets/, the files each cites in Livrables or Sources, and the folders it cites */
@@ -1606,22 +1644,23 @@ function projectOfFile(idx, rel, header) {
   return idx.byPath.get(rel) || idx.cites.get(rel) || (idx.dirs.find(d => rel.startsWith(d.prefix)) || {}).slug || '';
 }
 
+/* the file a fiche describes: the one beside it with its name, else the one its fichier: field names (in FICHIERS_LOURDS) */
+function ficheCible(f, voisins, lourds) {
+  const h = f.h || {}, base = path.posix.basename(f.p).replace(/\.md$/i, '');
+  const voisin = (voisins.get(path.posix.dirname(f.p)) || []).find(x => x.k !== 'md' && path.posix.basename(x.p).replace(/\.[^.]+$/, '') === base);
+  if (voisin) return { chemin: voisin.p, nom: path.posix.basename(voisin.p), taille: voisin.s };
+  if (!h.fichier) return null;
+  const nom = String(h.fichier).split(',')[0].trim(), abs = lourds ? path.resolve(lourds, nom) : null;
+  let st = null; if (abs && abs.startsWith(lourds + path.sep)) try { st = fs.statSync(abs); } catch (_) { }
+  return { lourd: true, nom: path.basename(nom), abs: st ? abs : undefined, taille: st ? st.size : 0, absent: !st, sansDossier: !lourds };
+}
 function listOutbox() {
   const root = workspaceRoot();
   if (!root) return { error: 'Aucun workspace défini (config/workspace.json)', entrees: [] };
   const all = listFiles(), lourds = heavyDir(root), voisins = new Map(), idx = outboxProjects(root), projets = {};
   for (const f of all.files) { const d = path.posix.dirname(f.p); if (!voisins.has(d)) voisins.set(d, []); voisins.get(d).push(f); }
   const entrees = all.files.filter(f => f.h && f.h.statut === 'a-valider' && !f.h.source && !f.g && !OUTBOX_HORS.some(h => f.p.startsWith(h))).map(f => {
-    const h = f.h, base = path.posix.basename(f.p).replace(/\.md$/i, '');
-    /* the file the fiche describes: the one beside it with its name, else the one its fichier: field names */
-    let cible = null;
-    const voisin = (voisins.get(path.posix.dirname(f.p)) || []).find(x => x.k !== 'md' && path.posix.basename(x.p).replace(/\.[^.]+$/, '') === base);
-    if (voisin) cible = { chemin: voisin.p, nom: path.posix.basename(voisin.p), taille: voisin.s };
-    else if (h.fichier) {
-      const nom = String(h.fichier).split(',')[0].trim(), abs = lourds ? path.resolve(lourds, nom) : null;
-      let st = null; if (abs && abs.startsWith(lourds + path.sep)) try { st = fs.statSync(abs); } catch (_) { }
-      cible = { lourd: true, nom: path.basename(nom), abs: st ? abs : undefined, taille: st ? st.size : 0, absent: !st, sansDossier: !lourds };
-    }
+    const h = f.h, base = path.posix.basename(f.p).replace(/\.md$/i, ''), cible = ficheCible(f, voisins, lourds);
     const slug = projectOfFile(idx, f.p, h), pr = idx.bySlug.get(slug);
     if (slug) projets[slug] = pr ? { titre: pr.titre, path: pr.path } : { titre: slug, path: '' };
     return { p: f.p, titre: f.t || base, type: h.type || '', resume: h.resume || '', projet: slug, depuis: /^\d{4}-\d{2}-\d{2}$/.test(h.maj || '') ? h.maj : dayKey(new Date(f.m)), m: f.m,
