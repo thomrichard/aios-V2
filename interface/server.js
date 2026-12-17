@@ -2727,7 +2727,7 @@ const server = http.createServer(async (req, res) => {
     if (FEEDS[p2] && !post) return sendJson(res, await FEEDS[p2]());
     if (p2 === '/api/skills') return sendJson(res, { skills: SKILLS, models: MODELS, modelColors: CFG.modelColors, efforts: EFFORTS, runs: readRuns().slice(0, 20), runner: runnerProblem() ? 'not set up' : 'ready', clocks: CLOCKS });
     if (p2 === '/api/apps') return sendJson(res, { apps: await appsWithStatus() });
-    if (p2 === '/api/health') return sendJson(res, { ok: true, agent: agentName(), port: PORT, brainPort: BRAIN_PORT, engine: await portOpen(BRAIN_PORT), workspaceSet: !!workspaceRoot(), runner: runnerProblem() || 'ready', time: new Date().toISOString() });
+    if (p2 === '/api/health') return sendJson(res, { ok: true, agent: agentName(), accueilPlugin: accueilPlugin(), port: PORT, brainPort: BRAIN_PORT, engine: await portOpen(BRAIN_PORT), workspaceSet: !!workspaceRoot(), runner: runnerProblem() || 'ready', time: new Date().toISOString() });
     if (p2 === '/api/run-status') {
       const cors = localCors(req), job = JOBS.get(String(u.searchParams.get('job') || ''));
       if (!job) return sendJson(res, { error: 'tâche inconnue' }, 404, cors);
