@@ -54,7 +54,7 @@ Une décision vaut pour un projet : elle vit dans sa fiche, partie « Décisions
 | Un inventaire ou un statut | l'`_index.md` du dossier |
 | Tous les fichiers d'un type ou d'un projet, tous domaines confondus | `vues/<type>.md`, `vues/projet-<slug>.md` (générés ; la liste : `vues/_index.md`) |
 | Une image ou un média | l'`_images.md` du dossier |
-| Un plugin à brancher (les OKR, par exemple) | `plugins/<nom>/PLUGIN.md` |
+| Un plugin à brancher (les OKR, par exemple) | `plugins/catalogue.json`, puis `plugins/<nom>/PLUGIN.md` une fois téléchargé |
 | Une préférence, une correction déjà donnée | `memory/MEMORY.md` |
 | Un concept, une source | `savoir/_index.md` |
 | Qui fait foi, où va quoi | `systeme/doctrine.md` |
@@ -90,7 +90,7 @@ Avant de dire « c'est fait », vérifie : relance le test ou relis le fichier. 
 9. Ne supprime rien : déplace dans `archives/`.
 10. Pas de vidéo ni de son dans le dépôt : ils vont dans le dossier des fichiers lourds (`FICHIERS_LOURDS` dans `.env`), et leur fiche garde leur chemin (champ `fichier`). Pas de données de collecte non plus : elles vivent hors du dépôt, avec l'outil qui les produit.
 11. Les skills système, `systeme/scripts/`, `systeme/doctrine.md` et la base de `systeme/metadonnees.md` restent neutres, sans rien de personnel : ils forment le socle du kit.
-12. Le socle garde le cœur ; le reste est un plugin, avec son code, ses données, ses routines et ses skills. Une nouvelle fonction naît en plugin : `systeme/doctrine.md`, « Le cœur et les plugins ».
+12. Le socle garde le cœur ; le reste est un plugin, avec son code, ses données, ses routines et ses skills. Une nouvelle fonction naît en plugin : `systeme/doctrine.md`, « Le cœur et les plugins ». Un plugin ne se télécharge que quand on le branche (`systeme/scripts/plugins.py`) ; pour récupérer les mises à jour du socle : `git pull socle main`, puis `python3 systeme/scripts/plugins.py maj`.
 
 ## S'améliorer
 

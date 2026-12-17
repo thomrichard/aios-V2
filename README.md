@@ -39,9 +39,12 @@ Le reste (skills deck, agenda, e-mails, stats) se branche avec les guides de `in
 
 ## Les plugins
 
-Le socle garde le cœur. Le reste se branche au choix : chaque plugin vit dans `plugins/<nom>/` et dort tant qu'on ne le branche pas. Son `PLUGIN.md` dit ce qu'il ajoute, comment le brancher et comment l'enlever. Il suffit de dire à l'agent « branche le plugin <nom> » ou « débranche le plugin <nom> ». L'installation te les propose.
+Le socle garde le cœur. Le reste se branche au choix : chaque plugin vit dans son propre dépôt GitHub, listé dans `plugins/catalogue.json`, et ne se télécharge que quand tu le branches. Il suffit de dire à l'agent « branche le plugin <nom> » : il le pose dans `plugins/<nom>/` (`python3 systeme/scripts/plugins.py telecharger <nom>`), puis suit son `PLUGIN.md`. « Débranche le plugin <nom> » le range dans `archives/`. L'installation te les propose.
 
-- `okr` : tes trois cibles de l'année, sous les yeux de l'agent, et tes OKR du trimestre, avec la skill `okr-grill`.
+- `okr` ([aios-plugin-okr](https://github.com/thomrichard/aios-plugin-okr)) : tes trois cibles de l'année, sous les yeux de l'agent, et tes OKR du trimestre, avec la skill `okr-grill`.
+- `pont` ([aios-plugin-pont](https://github.com/thomrichard/aios-plugin-pont)) : la navigation de SM4RT autour d'un cockpit 3D, qui peut devenir ton accueil.
+
+Pour récupérer les mises à jour du socle : `git pull socle main`, puis `python3 systeme/scripts/plugins.py maj` (il retélécharge les plugins branchés dont la version a avancé), puis `index.py` et `verifier.py`.
 
 ## Comment l'IA s'y retrouve
 

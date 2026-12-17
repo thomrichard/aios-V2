@@ -61,7 +61,7 @@ Rempli avec `grill-me` et la liste `skills/installation/references/questions.md`
 
 ## Plugins (facultatif)
 
-Les plugins que je veux brancher, et mes réponses à leurs questions (`plugins/<nom>/questions.md`). Par exemple, le plugin `okr` : mes trois cibles de l'année, et mes OKR du trimestre.
+Les plugins que je veux brancher (la liste : `plugins/catalogue.json` du socle), et mes réponses à leurs questions (le `questions.md` de chaque dépôt de plugin). Par exemple, le plugin `okr` : mes trois cibles de l'année, et mes OKR du trimestre.
 
 ## En plus (facultatif) · Règles déjà fixées
 
