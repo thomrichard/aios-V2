@@ -70,7 +70,7 @@ Sous Windows, tape les commandes dans Git Bash (installé avec Git, et utilisé 
 
 1. Clone le dépôt, renomme le distant `origin` en `socle`, et ouvre le dossier dans ton agent.
 2. Vérifie les liens vers `skills/` : `.claude/skills` et `.agents/skills` doivent être des dossiers. S'ils manquent, ou si ce sont de simples fichiers texte (Git les dépose ainsi sous Windows) : `sh systeme/scripts/liens.sh`. Sous Windows, il crée des jonctions, sans droits d'administrateur.
-3. Copie `.env.example` en `.env` et choisis ton agent : `AGENT=claude`, `codex` ou `gemini`. Si tu gardes des vidéos ou des sons, règle `FICHIERS_LOURDS` sur un dossier hors du dépôt (un dossier Google Drive synchronisé, par exemple).
+3. Copie `.env.example` en `.env` et choisis ton agent : `AGENT=claude`, `codex` ou `gemini`. Si tu gardes des vidéos, des sons ou des photos RAW, règle `FICHIERS_LOURDS` sur un dossier hors du dépôt (un dossier Google Drive synchronisé, par exemple).
 4. Active le contrôle avant chaque commit : `git config core.hooksPath systeme/hooks`
    Si tu as un dépôt privé pour ta copie, ajoute-le : `git remote add prive <adresse>`. La routine « Sauvegarde de nuit » y pousse chaque nuit.
 5. Dépose ton profil dans `inbox/` si tu en as un, puis lance la skill `installation` (« installe l'AIOS »). Sans profil, elle pose toutes les questions.
@@ -83,7 +83,7 @@ Sous Windows, tape les commandes dans Git Bash (installé avec Git, et utilisé 
 |---|---|
 | `systeme/scripts/index.py` | Génère les `_index.md` et les vues de `vues/` (une par type, une par projet) depuis les en-têtes, `outbox/index.html`, et dans `AGENTS.md` la carte des domaines (depuis `systeme/metadonnees.md`) et les projets actifs (depuis `projets/`) |
 | `systeme/scripts/verifier.py` | Contrôle la source unique, les liens vers `skills/`, les index d'images, la mémoire, les en-têtes (d'après `systeme/metadonnees.md`) et les plafonds de taille |
-| `systeme/scripts/ranger.py <fichier>` | Range un fichier à la place que lui donne son en-tête (colonne « Chemin » de `systeme/metadonnees.md`) ; envoie vidéos et sons dans le dossier des fichiers lourds |
+| `systeme/scripts/ranger.py <fichier>` | Range un fichier à la place que lui donne son en-tête (colonne « Chemin » de `systeme/metadonnees.md`) ; envoie vidéos, sons et photos RAW dans le dossier des fichiers lourds |
 | `systeme/scripts/lancer.py <skill>` | Lance une skill sans discussion, avec l'agent de `.env` et le modèle de `systeme/modeles.md` |
 | `systeme/scripts/liens.sh` | Crée `.claude/skills` et `.agents/skills` |
 | `systeme/scripts/kit.py` | Lit un compte Kit (newsletter) par l'API v4, en lecture seule : `tester`, `point` (abonnés, croissance, derniers envois), `lire <chemin>` ; clé `KIT_API_KEY` dans `.env` |

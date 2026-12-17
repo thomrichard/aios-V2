@@ -38,15 +38,15 @@ metadata:
 3. Le profil part dans `archives/inbox/AAAA-MM/`, le mois d'aujourd'hui.
 4. `.env` et Git, sans lire `.env` (`grep '^AGENT=' .env` suffit pour vérifier une ligne) :
    - la ligne `AGENT=<claude, codex ou gemini>` (Q8) : ajoute-la si elle manque, corrige-la si elle diffère ;
-   - si l'utilisateur a donné un dossier pour ses vidéos et ses sons (Q12), ajoute `FICHIERS_LOURDS=<chemin>` à la fin : `verifier.py` contrôle que le dossier existe et que l'IA peut y écrire ;
+   - si l'utilisateur a donné un dossier pour ses vidéos, ses sons ou ses photos RAW (Q12), ajoute `FICHIERS_LOURDS=<chemin>` à la fin : `verifier.py` contrôle que le dossier existe et que l'IA peut y écrire ;
    - active le contrôle avant chaque commit : `git config core.hooksPath systeme/hooks` ;
-   - s'il a donné un dépôt privé (Q13), ajoute-le comme distant : `git remote add prive <adresse>`, puis vérifie que l'ordinateur peut y écrire : `git ls-remote prive` doit répondre sans erreur (un dépôt vide ne liste rien, c'est normal). Sinon, ou s'il n'a pas encore de dépôt, guide-le pas à pas avec `references/github.md`. La routine « Sauvegarde de nuit » y poussera une fois en place ; sa première nuit crée la branche `main` sur un dépôt vide.
-5. Lance `systeme/scripts/index.py`, puis `systeme/scripts/verifier.py`, jusqu'à « Tout est en ordre ».
+   - s'il a donné un dépôt privé (Q13), ajoute-le comme distant : `git remote add prive <adresse>`, puis vérifie que l'ordinateur peut y écrire : `git ls-remote prive` doit répondre sans erreur (un dépôt vide ne liste rien, c'est normal). Sinon, guide-le pas à pas avec `references/github.md`. S'il n'a pas encore de dépôt, propose de le créer maintenant ou plus tard (la leçon « Ta sauvegarde ») ; plus tard, passe. La routine « Sauvegarde de nuit » y poussera une fois en place ; sa première nuit crée la branche `main` sur un dépôt vide.
+5. Note le passage dans `journal/log.md` : `- AAAA-MM-JJ · processus installation | <le nom de l'agent, les domaines>`. Puis lance `systeme/scripts/index.py`, puis `systeme/scripts/verifier.py`, jusqu'à « Tout est en ordre ».
 6. Rappelle de laisser vide le `CLAUDE.md` global de la machine.
 7. L'interface : si `node --version` donne 18 ou plus, lance `node interface/refresh/run.mjs`, puis propose `python3 systeme/scripts/interface.py installer` pour la garder allumée (Mac, Linux et Windows) ; sinon, dis comment installer Node. Si le système réserve le port 50000 (Windows, avec Hyper-V, WSL ou Docker), l'interface prend un port libre : donne l'adresse que le script affiche.
 8. Les routines : montre-les (`python3 systeme/scripts/routines.py etat`) et propose d'allumer celles qui entretiennent l'AIOS la nuit : `python3 systeme/scripts/routines.py installer rangement validation-de-nuit points-ouverts alerte-des-routines`, plus `sauvegarde-de-nuit` s'il a donné un dépôt privé (Q13). Sur un serveur (Q10), remplace `sauvegarde-de-nuit` par `synchro-serveur`, propose un `CMD_CLAUDE` sans demande de permission et le jeton longue durée (`.env.example`), et dis-lui que rien n'y part sans son « valide » (`systeme/routines.md`, « Sur un serveur »). L'alerte des routines prévient le matin quand l'une d'elles a échoué ou n'a pas tourné. Allume-les après son oui seulement. Dis-lui qu'un ordinateur éteint ou endormi les lance à son réveil. Sous Windows, `routines.py` ne les installe pas encore : dis-le.
 9. Les plugins : pour chaque plugin de `plugins/catalogue.json`, dis en une ligne ce qu'il apporte (sa `description`) et son poids, et propose de le brancher. Rien ne se télécharge sans son oui. Après son oui, lance `python3 systeme/scripts/plugins.py telecharger <nom>`, puis suis la partie « Brancher » de `plugins/<nom>/PLUGIN.md`, questions comprises (reprends les réponses du profil, partie « Plugins »).
-10. Termine par un résumé : ce qui est rempli, ce qui reste « À définir », les plugins branchés et les routines en place. Note le passage dans `journal/log.md` : `- AAAA-MM-JJ · processus installation | <le nom de l'agent, les domaines>`.
+10. Termine par un résumé : ce qui est rempli, ce qui reste « À définir », les plugins branchés et les routines en place.
 11. Si le profil était un ancien AIOS (son `CLAUDE.md`, son dossier), propose de reprendre le reste avec la skill `migration` : règles, mémoire, projets, skills, fichiers. Ne la lance qu'après son oui.
 
 ## Garde-fous
@@ -60,8 +60,7 @@ metadata:
 ## Journal des changements
 - 2026-10-22 · création, l'entretien passe par grill-me · questions imposées pour remplir AGENTS.md, une seule façon de poser des questions
 - 2026-10-22 · reprise d'un profil déposé dans inbox/ · préparer avant un atelier, installer ensuite
-- 2026-10-22 · profil donné avec l'adresse du socle, distant renommé `socle` · installer en une phrase
-- 2026-10-22 · étape interface · le kit de Jay est dans le socle, branché sur le workspace
+- 2026-10-22 · profil donné avec l'adresse du socle, distant renommé `socle` · installer en une phrase ; étape interface, le kit de Jay branché sur le workspace
 - 2026-10-23 · domaines et types proposés depuis un catalogue, écrits dans `systeme/metadonnees.md` · tout est paramétrable, sans partir de zéro
 - 2026-10-23 · la carte d'`AGENTS.md` n'est plus écrite à la main · un domaine se règle à un seul endroit, et tous les agents suivent
 - 2026-10-23 · Q14, le dossier des fichiers lourds · vidéos et sons hors du dépôt, rangés par `ranger.py`
@@ -78,3 +77,4 @@ metadata:
 - 2026-11-30 · Windows : liens des skills en jonctions, interface gardée allumée, `python` à la place de `python3`, routines pas encore · des membres du Club sont sous Windows
 - 2026-11-30 · les 14 points de l'essai sur un AIOS fictif : types tirés de ce que la personne produit, statut `en-pause` pour un projet, `.env` réglé avant la vérification, une place pour les outils à brancher et pour une routine sans skill, interdits en mémoire seulement · une installation sans personne pour répondre butait sur ces trous
 - 2026-12-17 · la routine Points ouverts s'allume avec celles de nuit ; le lien avec GitHub se vérifie à l'étape 4, guidé par `references/github.md` ; la sauvegarde crée la branche sur un dépôt vide · un essai d'installation : le bureau restait sans points ouverts, rien n'expliquait comment connecter l'ordinateur à GitHub, et la première sauvegarde échouait sur un dépôt neuf
+- 2026-12-17 · le journal s'écrit avant index.py et verifier.py ; sans dépôt, le créer maintenant ou plus tard · un essai d'installation : le vérificateur alertait après la dernière ligne du journal, et l'installation imposait GitHub alors que la leçon le renvoie à plus tard

@@ -5,7 +5,7 @@ Pour la sauvegarde de nuit (Q13). Guide la personne une étape à la fois, et at
 1. **Un compte GitHub.** S'il n'en a pas : https://github.com/signup. C'est gratuit.
 2. **Un dépôt privé, vide.** Sur https://github.com/new : un nom (par exemple `mon-aios`), « Private », et rien d'autre de coché (ni README, ni .gitignore, ni licence). Il copie l'adresse qui s'affiche, celle qui finit par `.git` (en `https://`).
 3. **L'outil GitHub sur l'ordinateur.** Vérifie avec `gh --version`. S'il manque :
-   - Mac : `brew install gh` (sans Homebrew : https://cli.github.com) ;
+   - Mac : le paquet d'installation (« Download for macOS ») sur https://cli.github.com, ou `brew install gh` si Homebrew est déjà là ;
    - Windows : `winget install --id GitHub.cli`, puis rouvrir le terminal ;
    - Linux ou serveur : https://github.com/cli/cli#installation.
 4. **La connexion.** Il lance lui-même `gh auth login` dans son terminal et répond : GitHub.com, HTTPS, « Login with a web browser ». Le navigateur s'ouvre, il colle le code affiché, il valide. Sur un serveur sans navigateur, il ouvre l'adresse donnée depuis son ordinateur.
