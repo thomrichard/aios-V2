@@ -20,7 +20,7 @@
       "id": "validation-de-nuit",
       "name": "Validation de nuit",
       "source": "planificateur",
-      "desc": "chaque nuit, 1 h · sans IA · directe, passive : valide seul ce qui attend dans l'Outbox depuis plus de 3 jours (statut de fin, le fichier ne bouge pas), marqué « nuit, non lu » dans `outbox/ranges.md` et dans le journal",
+      "desc": "chaque nuit, 1 h · sans IA · directe, passive : valide seul ce qui attend dans l'Outbox depuis plus de 3 jours (statut de fin ; la fiche ne bouge pas, et un fichier qui attendait dans `outbox/` rejoint sa fiche), marqué « nuit, non lu » dans `outbox/ranges.md` et dans le journal",
       "status": "paused",
       "cron": "0 1 * * *"
     },
