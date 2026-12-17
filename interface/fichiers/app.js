@@ -940,6 +940,7 @@
     $('calque-fermer').hidden = false;
     $('calque-fermer').onclick = fermerCalque;
     addEventListener('message', e => { if (e.source === parent && e.origin === location.origin && e.data?.type === 'calque-fermer-demande') fermerCalque(); });
+    parent.postMessage({ type: 'calque-pret' }, location.origin);
   }
 
   /* ---------------------------- the Second Brain shell ---------------------------- */
