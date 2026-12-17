@@ -169,8 +169,17 @@ function cost(model, u) {
 }
 
 /* Reads the last `days` days of session logs. Null when there are no such logs here. */
-function sessionUsage(days = 30) {
-  let projects; try { projects = fs.readdirSync(PROJECTS); } catch { return null; }
+/* AIOS: with a workspace root, only the sessions opened in that folder (Claude Code names their folder after
+   it, every sign that is not a letter or a digit becoming « - », as the feed reads it). Two AIOS on one computer,
+   or other projects, are not counted, and a refresh reads a few hundred files instead of every session. */
+function projectsOf(root) {
+  let all; try { all = fs.readdirSync(PROJECTS); } catch { return null; }
+  if (!root) return all;
+  const own = String(root).replace(/[^a-zA-Z0-9]/g, '-');
+  return all.filter(p => p === own);
+}
+function sessionUsage(days = 30, root = '') {
+  const projects = projectsOf(root); if (!projects) return null;
   const cutoff = Date.now() - days * 864e5, files = [];
   for (const proj of projects) {
     const dir = path.join(PROJECTS, proj); let list; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
@@ -298,8 +307,8 @@ function summarizeWrites(file) {
   delete s.ask;
   return s;
 }
-function sessionWrites(days = 7) {
-  let projects; try { projects = fs.readdirSync(PROJECTS); } catch { return null; }
+function sessionWrites(days = 7, root = '') {
+  const projects = projectsOf(root); if (!projects) return null;
   const cutoff = Date.now() - days * 864e5, files = [];
   for (const proj of projects) {
     const dir = path.join(PROJECTS, proj); let list; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }

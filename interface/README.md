@@ -65,7 +65,7 @@ Tu installes ce kit pour ton utilisateur, dans son workspace. Respecte ce que tu
 - **Actualiser** (en bas du menu de gauche) reconstruit la carte, les skills, les routines, les apps et l'usage. Aucun appel au modèle. `node refresh/run.mjs` fait la même chose depuis un terminal.
 - **L'anneau** (accueil du kit) **:** chaque page HTML de `artifacts/` est une boule. Survole la boule orange pour voir tous les noms, appuie sur `/` pour rechercher, fais un clic droit sur une boule pour OUVRIR ou RETIRER (les boules retirées vont dans `artifacts/_trash`).
 - **Micro-apps** (accueil du kit) **:** chaque tuile ouvre son app si elle tourne sur cet ordinateur, sinon sa page. « Ajouter » donne à ton agent un prompt prêt à l'emploi pour ajouter tes propres apps.
-- **Ports :** `"port"` et `"brainPort"` dans `os-config.json` (50000 et 50201 par défaut). Si le port est pris, le serveur s'arrête avec un message d'une ligne au lieu de changer de port : modifie `"port"` et relance.
+- **Ports :** `"port"` et `"brainPort"` dans `os-config.json` (50000 et 50201 par défaut). Si le port est pris, le serveur s'arrête avec un message d'une ligne au lieu de changer de port : modifie `"port"` et relance (`systeme/scripts/interface.py installer` choisit un port libre). Le moteur, lui, change de port tout seul quand `"brainPort"` sert déjà le moteur d'un autre AIOS : il prend le premier libre après `port` + 201.
 
 ## Passer de la v1 à la v2
 

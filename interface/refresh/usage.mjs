@@ -33,7 +33,9 @@ const log = readLines(path.join(KIT, 'snapshots', 'usage-log.jsonl')).map(e => (
 const opens = readLines(path.join(KIT, 'data', 'app-opens.jsonl')).map(e => ({ ...e, t: Date.parse(e.at) })).filter(e => e.t >= cutoff);
 let sessions = null;
 // os-config.json "readers": { "claudeCode": false } turns this reader off (no folder of that agent is read)
-if (readerOn('claudeCode')) { try { sessions = claudeCode.sessionUsage(LONG); } catch (e) { console.error('journaux de session :', e.message); } }
+// AIOS: only the sessions of this workspace (config/workspace.json "root"), not every project on the computer
+const ROOT = (() => { const r = readJSON(path.join(KIT, 'config', 'workspace.json'), {}).root; if (!r) return ''; const a = path.resolve(KIT, r); try { return fs.realpathSync(a); } catch { return a; } })();
+if (readerOn('claudeCode')) { try { sessions = claudeCode.sessionUsage(LONG, ROOT); } catch (e) { console.error('journaux de session :', e.message); } }
 const sources = [];
 if (log.length) sources.push('journal d’usage (' + log.length + ' entrées)');
 if (sessions) sources.push('journaux de session de l’agent (' + sessions.files + ' fichiers)');

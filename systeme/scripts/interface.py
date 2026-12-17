@@ -3,15 +3,22 @@
 et redémarre seule si elle s'arrête. Sur macOS, elle garde aussi le Mac éveillé tant qu'il est sur secteur
 (caffeinate -s), pour que les routines de nuit partent à l'heure ; sur batterie, il peut dormir.
 
-Usage : python3 systeme/scripts/interface.py installer | retirer | etat [--essai]
+Usage : python3 systeme/scripts/interface.py installer | retirer | etat [--essai] [--prefixe <nom>]
   (sous Windows : python ou py à la place de python3)
   installer : démarrage automatique (macOS : launchd ; Linux : systemd --user ;
               Windows : une garde lancée à l'ouverture de session, sans droits d'administrateur)
   retirer   : enlève le démarrage automatique et arrête l'interface
-  etat      : dit si l'interface répond, et si le démarrage automatique est en place
+  etat      : dit si l'interface de cet AIOS répond, et si son démarrage automatique est en place
   --essai   : affiche ce qui serait écrit, sans rien faire
+  --prefixe : le début du nom du service (com.sm4rt par défaut), pour deux AIOS sur la même machine ;
+              prends le même que pour tes routines. Sans lui, le script retrouve le service de cet AIOS.
+
+Deux AIOS sur la même machine : chaque interface dit quel dossier elle sert (/api/health, « kit »).
+installer refuse de remplacer le service d'un autre AIOS, et choisit un port libre si le sien sert déjà
+l'interface d'un autre ; le moteur du second cerveau trouve son port tout seul.
 """
 import errno
+import glob
 import json
 import os
 import platform
@@ -28,15 +35,102 @@ RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 INTERFACE = os.path.join(RACINE, "interface")
 SERVEUR = os.path.join(INTERFACE, "server.js")
 JOURNAL = os.path.join(INTERFACE, "os-runs", "serveur.log")
-NOM = "com.sm4rt.interface"
-PLIST = os.path.expanduser(f"~/Library/LaunchAgents/{NOM}.plist")
-UNITE = os.path.expanduser("~/.config/systemd/user/sm4rt-interface.service")
+DEFAUT = "com.sm4rt"
+AGENTS = os.path.expanduser("~/Library/LaunchAgents")
+UNITES = os.path.expanduser("~/.config/systemd/user")
 CAFE = "/usr/bin/caffeinate"
 # Windows : la clé « Run » de l'utilisateur lance la garde à chaque ouverture de session.
 CLE_RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
-VALEUR_RUN = "SM4RT interface"
 PID_GARDE = os.path.join(INTERFACE, "os-runs", "garde.pid")
 SANS_FENETRE = 0x08000000  # CREATE_NO_WINDOW
+
+# Le nom du service, tiré du préfixe (com.sm4rt par défaut) ; main() le règle.
+NOM = PLIST = UNITE = NOM_UNITE = VALEUR_RUN = ""
+
+
+def nommer(prefixe):
+    global NOM, PLIST, UNITE, NOM_UNITE, VALEUR_RUN
+    NOM = f"{prefixe}.interface"
+    PLIST = os.path.join(AGENTS, f"{NOM}.plist")
+    NOM_UNITE = "sm4rt-interface.service" if prefixe == DEFAUT else f"{NOM}.service"
+    UNITE = os.path.join(UNITES, NOM_UNITE)
+    VALEUR_RUN = "SM4RT interface" if prefixe == DEFAUT else f"SM4RT interface {prefixe}"
+
+
+def meme(a, b):
+    """Deux chemins désignent-ils le même dossier ?"""
+    try:
+        return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def dossier_du_service(prefixe):
+    """Le dossier interface/ que lance le service de ce nom, ou None s'il n'existe pas."""
+    nom = f"{prefixe}.interface"
+    if platform.system() == "Darwin":
+        try:
+            with open(os.path.join(AGENTS, f"{nom}.plist"), "rb") as f:
+                return plistlib.load(f).get("WorkingDirectory") or ""
+        except (OSError, plistlib.InvalidFileException):
+            return None
+    if platform.system() == "Windows":
+        commande = cle_run(nom_valeur="SM4RT interface" if prefixe == DEFAUT else f"SM4RT interface {prefixe}")
+        if commande is None:
+            return None
+        m = re.search(r'"([^"]+interface\.py)"', commande)
+        return os.path.dirname(os.path.dirname(os.path.dirname(m.group(1)))) + os.sep + "interface" if m else ""
+    unite = os.path.join(UNITES, "sm4rt-interface.service" if prefixe == DEFAUT else f"{nom}.service")
+    try:
+        with open(unite, encoding="utf-8") as f:
+            m = re.search(r"^WorkingDirectory=(.+)$", f.read(), re.M)
+        return m.group(1).strip() if m else ""
+    except OSError:
+        return None
+
+
+def prefixe_de_cet_aios():
+    """Le préfixe du service déjà installé pour cet AIOS, ou None."""
+    if platform.system() == "Darwin":
+        noms = [os.path.basename(c)[:-len(".interface.plist")] for c in glob.glob(os.path.join(AGENTS, "*.interface.plist"))]
+    elif platform.system() == "Windows":
+        noms = [v[len("SM4RT interface "):] if v != "SM4RT interface" else DEFAUT for v in valeurs_run()]
+    else:
+        noms = [DEFAUT if os.path.basename(c) == "sm4rt-interface.service" else os.path.basename(c)[:-len(".interface.service")]
+                for c in glob.glob(os.path.join(UNITES, "*interface.service"))]
+    for prefixe in sorted(noms, key=lambda n: n != DEFAUT):
+        dossier = dossier_du_service(prefixe)
+        if dossier and meme(dossier, INTERFACE):
+            return prefixe
+    return None
+
+
+def autre_aios(prefixe):
+    """Le dossier de l'autre AIOS dont le service porte déjà ce nom, ou None."""
+    dossier = dossier_du_service(prefixe)
+    return dossier if dossier and not meme(dossier, INTERFACE) else None
+
+
+def sante(p):
+    """Ce que répond /api/health sur ce port, ou None."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{p}/api/health", timeout=2) as r:
+            return json.load(r) if r.status == 200 else None
+    except (OSError, ValueError):
+        return None
+
+
+def a_nous(d):
+    """L'interface qui répond est-elle celle de cet AIOS ? None si elle ne le dit pas (version d'avant)."""
+    if not d or not d.get("kit"):
+        return None
+    return meme(d["kit"], INTERFACE)
+
+
+def qui(d):
+    if d and d.get("kit"):
+        return f"l'interface d'un autre AIOS ({os.path.dirname(d['kit'])})"
+    return "une interface qui ne dit pas de quel AIOS elle est (version d'avant)" if d else "un autre programme"
 
 
 def port():
@@ -59,8 +153,10 @@ def etat_port(p):
         s.close()
 
 
-def verifier_ports(essai):
-    """Windows réserve parfois des plages de ports (Hyper-V, WSL, Docker), et 50000 peut y tomber :
+def verifier_ports(essai, deja_installe):
+    """Le port de l'interface doit être libre, ou servir déjà cette interface-ci. S'il sert l'interface
+    d'un autre AIOS (ou un autre programme), on passe sur un port libre, de 100 en 100.
+    Windows réserve parfois des plages de ports (Hyper-V, WSL, Docker), et 50000 peut y tomber :
     l'interface ne démarrerait jamais. On passe alors sur une paire de ports libres."""
     chemin = os.path.join(INTERFACE, "os-config.json")
     try:
@@ -70,6 +166,24 @@ def verifier_ports(essai):
     except (OSError, ValueError):
         return
     p, b = int(cfg.get("port", 50000)), int(cfg.get("brainPort", 50201))
+    if etat_port(p) == "occupe":
+        d = sante(p)
+        nous = a_nous(d)
+        if nous or (nous is None and d and deja_installe):
+            return  # c'est elle qui tourne déjà
+        for q in range(p + 100, p + 1000, 100):
+            if etat_port(q) == "libre" and etat_port(q + 201) == "libre":
+                break
+        else:
+            sys.exit(f"Le port {p} sert déjà {qui(d)}, et aucun port de secours n'est libre : "
+                     "choisis-en un dans interface/os-config.json (champ port).")
+        print(f"Le port {p} sert déjà {qui(d)} : celle-ci passe sur le port {q}.")
+        if not essai:
+            texte = re.sub(r'("port"\s*:\s*)\d+', rf"\g<1>{q}", texte, count=1)
+            texte = re.sub(r'("brainPort"\s*:\s*)\d+', rf"\g<1>{q + 201}", texte, count=1)
+            with open(chemin, "w", encoding="utf-8", newline="") as f:
+                f.write(texte)
+        return
     if etat_port(p) != "bloque" and etat_port(b) != "bloque":
         return
     for q in (8650, 8750, 8850, 18650, 28650):
@@ -88,11 +202,9 @@ def verifier_ports(essai):
 
 
 def repond():
-    try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port()}/api/health", timeout=2) as r:
-            return r.status == 200
-    except OSError:
-        return False
+    """L'interface de cet AIOS répond-elle ? Une interface d'avant, qui ne dit pas son dossier, compte."""
+    d = sante(port())
+    return bool(d) and a_nous(d) is not False
 
 
 def node():
@@ -144,7 +256,7 @@ def installer_linux(essai):
     with open(UNITE, "w", encoding="utf-8") as f:
         f.write(contenu)
     subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
-    subprocess.run(["systemctl", "--user", "enable", "--now", "sm4rt-interface.service"], check=True)
+    subprocess.run(["systemctl", "--user", "enable", "--now", NOM_UNITE], check=True)
 
 
 def pythonw():
@@ -207,21 +319,39 @@ def lancer_garde():
     sys.exit("Impossible de lancer la garde de l'interface.")
 
 
-def cle_run(valeur=None, effacer=False):
+def cle_run(valeur=None, effacer=False, nom_valeur=None):
     import winreg
+    nom_valeur = nom_valeur or VALEUR_RUN
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, CLE_RUN) as k:
         if effacer:
             try:
-                winreg.DeleteValue(k, VALEUR_RUN)
+                winreg.DeleteValue(k, nom_valeur)
             except FileNotFoundError:
                 pass
         elif valeur is not None:
-            winreg.SetValueEx(k, VALEUR_RUN, 0, winreg.REG_SZ, valeur)
+            winreg.SetValueEx(k, nom_valeur, 0, winreg.REG_SZ, valeur)
         else:
             try:
-                return winreg.QueryValueEx(k, VALEUR_RUN)[0]
+                return winreg.QueryValueEx(k, nom_valeur)[0]
             except FileNotFoundError:
                 return None
+
+
+def valeurs_run():
+    """Les noms des valeurs « SM4RT interface… » de la clé Run (Windows)."""
+    import winreg
+    noms = []
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, CLE_RUN) as k:
+        i = 0
+        while True:
+            try:
+                nom = winreg.EnumValue(k, i)[0]
+            except OSError:
+                break
+            if nom == "SM4RT interface" or nom.startswith("SM4RT interface "):
+                noms.append(nom)
+            i += 1
+    return noms
 
 
 def installer_windows(essai):
@@ -244,7 +374,7 @@ def retirer():
         if os.path.exists(PLIST):
             os.remove(PLIST)
     else:
-        subprocess.run(["systemctl", "--user", "disable", "--now", "sm4rt-interface.service"], capture_output=True)
+        subprocess.run(["systemctl", "--user", "disable", "--now", NOM_UNITE], capture_output=True)
         if os.path.exists(UNITE):
             os.remove(UNITE)
             subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
@@ -258,41 +388,71 @@ def systeme():
     return nom
 
 
-def etat():
+def etat(trouve):
+    autre = autre_aios(DEFAUT) if not trouve else None
+    print(f"Démarrage automatique : {'en place (' + NOM + ')' if trouve else 'absent'}")
+    if autre:
+        print(f"Le service {DEFAUT}.interface est celui d'un autre AIOS ({os.path.dirname(autre)}).")
     if systeme() == "Windows":
-        installe = bool(cle_run())
-        print(f"Démarrage automatique : {'en place' if installe else 'absent'}")
         print(f"Garde de l'interface : {'en marche' if garde_vivante() else 'arrêtée'}")
-    else:
-        installe = os.path.exists(PLIST) or os.path.exists(UNITE)
-        print(f"Démarrage automatique : {'en place' if installe else 'absent'}")
-    if os.path.exists(PLIST):
+    if trouve and os.path.exists(PLIST):
         with open(PLIST, "rb") as f:
             eveille = plistlib.load(f).get("ProgramArguments", [""])[0] == CAFE
         print(f"Mac gardé éveillé sur secteur : {'oui' if eveille else 'non (relance installer)'}")
-    if repond():
+    d = sante(port())
+    nous = a_nous(d)
+    if nous:
         print(f"L'interface répond : http://localhost:{port()}")
+    elif d and nous is None:
+        print(f"Une interface répond sur http://localhost:{port()}, sans dire de quel AIOS (version d'avant) : "
+              "relance-la pour le savoir.")
+    elif d:
+        print(f"Le port {port()} sert {qui(d)}, pas celle-ci : relance installer, qui lui donne un port libre.")
     else:
         print(f"L'interface ne répond pas sur le port {port()}. Journal : {os.path.relpath(JOURNAL, RACINE)}")
     return 0
 
 
 def main():
-    action = sys.argv[1] if len(sys.argv) > 1 else ""
-    essai = "--essai" in sys.argv
+    args = sys.argv[1:]
+    essai = "--essai" in args
+    prefixe = None
+    if "--prefixe" in args:
+        i = args.index("--prefixe")
+        prefixe = args[i + 1] if i + 1 < len(args) else None
+        del args[i:i + 2]
+        if not prefixe or not re.fullmatch(r"[A-Za-z0-9.-]+", prefixe):
+            sys.exit("--prefixe : lettres, chiffres, points et tirets seulement")
+    action = args[0] if args else ""
     if action == "garder":
         return garder()
+    trouve = prefixe_de_cet_aios()
+    nommer(prefixe or trouve or DEFAUT)
+    deja = trouve is not None and NOM == f"{trouve}.interface"
+    autre = autre_aios(prefixe or trouve or DEFAUT)
     if action == "etat":
-        return etat()
+        return etat(deja)
+    if action not in ("installer", "retirer"):
+        print(__doc__)
+        return 1
+    if autre:
+        if action == "retirer":
+            sys.exit(f"Le service {NOM} est celui d'un autre AIOS ({os.path.dirname(autre)}) : je n'y touche pas.")
+        sys.exit(f"Le service {NOM} lance déjà l'interface d'un autre AIOS ({os.path.dirname(autre)}). "
+                 "Pour garder les deux, installe celle-ci sous un autre nom, le même que pour tes routines :\n"
+                 "  python3 systeme/scripts/interface.py installer --prefixe com.sm4rt.nouveau")
     if action == "retirer":
         retirer()
         return 0
-    if action != "installer":
-        print(__doc__)
-        return 1
+    if trouve and not deja and not essai:
+        # cet AIOS avait déjà un service sous un autre nom : on l'enlève, pour n'en garder qu'un
+        ancien = NOM
+        nommer(trouve)
+        retirer()
+        nommer(ancien[:-len(".interface")])
     if not essai:
         os.makedirs(os.path.dirname(JOURNAL), exist_ok=True)
-    verifier_ports(essai)
+    verifier_ports(essai, deja)
     {"Darwin": installer_mac, "Linux": installer_linux, "Windows": installer_windows}[systeme()](essai)
     if essai:
         return 0

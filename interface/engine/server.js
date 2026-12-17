@@ -25,6 +25,7 @@ if (major < 18) { console.error('Il faut Node.js 18 ou plus récent. Tu as la ve
 let CFG = {};
 try { CFG = JSON.parse(fs.readFileSync(path.join(scan.KIT, 'os-config.json'), 'utf8')); } catch { }
 const PORT = Number(process.env.PORT) || Number(CFG.brainPort) || 50201;
+const KIT_REEL = (() => { try { return fs.realpathSync(scan.KIT); } catch { return scan.KIT; } })();
 const TEXT_EXT = new Set(['.md', '.txt', '.json', '.js', '.ts', '.jsx', '.tsx', '.html', '.htm', '.css', '.py', '.yaml', '.yml', '.toml', '.csv', '.xml', '.bat', '.sh', '.ps1', '.svg', '.log', '.mjs', '.cjs', '.vtt', '.srt', '.ini', '.cfg', '.sql', '.rb', '.go', '.rs', '.java', '.c', '.h', '.cpp', '.swift', '.kt']);
 const FILE_MAX = 500 * 1024;
 
@@ -55,7 +56,8 @@ const server = http.createServer(async (req, res) => {
     if (!LOCAL_HOST.test(String(req.headers.host || ''))) return sendJSON(res, { error: 'local requests only' }, 403);
     const url = new URL(req.url, 'http://localhost');
     const p = url.pathname;
-    if (p === '/' && req.method === 'GET') return sendJSON(res, { engine: 'SM4RT Second Brain engine', endpoints: ['/api/graph', '/api/expand', '/api/search', '/api/file', '/api/meta'] });
+    /* AIOS: kit says which interface folder this engine serves, so an interface never borrows the engine of another AIOS */
+    if (p === '/' && req.method === 'GET') return sendJSON(res, { engine: 'SM4RT Second Brain engine', kit: KIT_REEL, endpoints: ['/api/graph', '/api/expand', '/api/search', '/api/file', '/api/meta'] });
     if (p === '/api/graph' && req.method === 'GET') {
       if (url.searchParams.get('fresh') === '1' && Date.now() - scanStartedAt > 30000) startScan();
       const r = await current();

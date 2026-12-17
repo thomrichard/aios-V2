@@ -104,7 +104,9 @@ const accueilPlugin = () => {
   const web = nom && !['kit', 'orbite'].includes(nom) && pluginWeb(nom);
   try { return web && fs.statSync(path.join(web, 'index.html')).isFile() ? '/plugins/' + nom + '/' + (ECRAN_PLUGIN.test(ecran || '') ? '#' + ecran : '') : null; } catch (_) { return null; }
 };
-const BRAIN_PORT = Number(CFG.brainPort) || 50201;
+/* AIOS: the port the engine would like; startEngine moves it when another AIOS's engine already sits there */
+let BRAIN_PORT = Number(CFG.brainPort) || PORT + 201;
+const KIT_REEL = (() => { try { return fs.realpathSync(KIT); } catch (_) { return KIT; } })();
 const ARTIFACTS = path.resolve(KIT, CFG.artifactsDir || 'artifacts');
 const SNAP = path.join(KIT, 'snapshots'), DATA = path.join(KIT, 'data'), RUNDIR = path.join(KIT, 'os-runs');
 for (const d of [ARTIFACTS, SNAP, DATA, RUNDIR]) fs.mkdirSync(d, { recursive: true });
@@ -164,12 +166,28 @@ function inside(root, p) {
 
 /* ---------------------------- the Second Brain engine ----------------------------
    Started as a child process on brainPort, restarted if it stops. If something already
-   answers on that port (you started the engine yourself), it is used as is. */
+   answers on that port (you started the engine yourself), it is used as is.
+   AIOS: only when it is the engine of this very interface folder (its "kit", on GET /). Two AIOS
+   on one computer would otherwise share the first one's engine, and search the wrong files: when
+   the port serves another folder (or an engine too old to say which), this one takes the first free
+   port after port + 201, and says so. */
 let engine = null, engineRestarts = 0, stopping = false;
 const portOpen = port => new Promise(ok => { const s = net.connect({ port, host: '127.0.0.1' }); s.setTimeout(700); s.on('connect', () => { s.destroy(); ok(true); }); s.on('error', () => ok(false)); s.on('timeout', () => { s.destroy(); ok(false); }); });
+const engineKit = async port => { try { const r = await fetch('http://127.0.0.1:' + port + '/', { signal: AbortSignal.timeout(2000) }); return String((await r.json()).kit || ''); } catch (_) { return ''; } };
+async function freeEnginePort() {
+  for (let q = PORT + 201; q < PORT + 260; q++) if (q !== PORT && !(await portOpen(q))) return q;
+  return 0;
+}
 async function startEngine() {
   if (stopping) return;
-  if (await portOpen(BRAIN_PORT)) { console.log('  Le moteur du second cerveau tourne déjà sur le port ' + BRAIN_PORT); return; }
+  if (await portOpen(BRAIN_PORT)) {
+    const kit = await engineKit(BRAIN_PORT);
+    if (kit === KIT_REEL) { console.log('  Le moteur du second cerveau tourne déjà sur le port ' + BRAIN_PORT); return; }
+    const q = await freeEnginePort();
+    if (!q) { console.log('  [cerveau] le port ' + BRAIN_PORT + ' sert ' + (kit ? 'le moteur d’un autre AIOS (' + kit + ')' : 'un autre programme') + ', et aucun port libre après ' + (PORT + 201) + ' : la recherche est coupée. Change "brainPort" dans os-config.json.'); return; }
+    console.log('  [cerveau] le port ' + BRAIN_PORT + ' sert ' + (kit ? 'le moteur d’un autre AIOS (' + kit + ')' : 'un autre programme') + ' : ce moteur-ci prend le port ' + q);
+    BRAIN_PORT = q;
+  }
   engine = spawn(process.execPath, [path.join(KIT, 'engine', 'server.js')], { env: { ...process.env, PORT: String(BRAIN_PORT) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   const say = d => String(d).split(/\r?\n/).filter(Boolean).forEach(l => console.log('  [cerveau] ' + l));
   engine.stdout.on('data', say); engine.stderr.on('data', say);
@@ -2725,7 +2743,7 @@ const server = http.createServer(async (req, res) => {
     if (FEEDS[p2] && !post) return sendJson(res, await FEEDS[p2]());
     if (p2 === '/api/skills') return sendJson(res, { skills: SKILLS, models: MODELS, modelColors: CFG.modelColors, efforts: EFFORTS, runs: readRuns().slice(0, 20), runner: runnerProblem() ? 'not set up' : 'ready', clocks: CLOCKS });
     if (p2 === '/api/apps') return sendJson(res, { apps: await appsWithStatus() });
-    if (p2 === '/api/health') return sendJson(res, { ok: true, agent: agentName(), accueilPlugin: accueilPlugin(), port: PORT, brainPort: BRAIN_PORT, engine: await portOpen(BRAIN_PORT), workspaceSet: !!workspaceRoot(), runner: runnerProblem() || 'ready', time: new Date().toISOString() });
+    if (p2 === '/api/health') return sendJson(res, { ok: true, agent: agentName(), accueilPlugin: accueilPlugin(), kit: KIT_REEL, port: PORT, brainPort: BRAIN_PORT, engine: await portOpen(BRAIN_PORT), workspaceSet: !!workspaceRoot(), runner: runnerProblem() || 'ready', time: new Date().toISOString() });
     if (p2 === '/api/run-status') {
       const cors = localCors(req), job = JOBS.get(String(u.searchParams.get('job') || ''));
       if (!job) return sendJson(res, { error: 'tâche inconnue' }, 404, cors);
@@ -2868,7 +2886,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.on('error', e => {
-  if (e.code === 'EADDRINUSE') { console.error('Le port ' + PORT + ' est déjà pris (souvent par une autre copie de l’OS) : change "port" dans os-config.json (par exemple 50200), puis relance.'); process.exit(1); }
+  if (e.code === 'EADDRINUSE') { console.error('Le port ' + PORT + ' est déjà pris (souvent par l’interface d’un autre AIOS) : change "port" dans os-config.json (par exemple 50100 ; le moteur du second cerveau trouve son port tout seul), ou lance python3 systeme/scripts/interface.py installer, qui choisit un port libre. Puis relance.'); process.exit(1); }
   throw e;
 });
 server.listen(PORT, '127.0.0.1', () => {
