@@ -42,7 +42,7 @@
    Connectors page (the Connecteurs tab, GET, read only)
      /local/connecteurs      every line of systeme/connexions.md with its usage and where it serves, the MCP servers called but not listed, and the Git history of the table
    Outbox page (the Outbox tab)
-     /local/fil              the feed: what was produced in the last hours (fiches, routines, failures) and a small dashboard (GET, ?heures=72)
+     /local/fil              the feed: what was produced in the last hours (fiches, routines, failures) and the health of the AIOS (GET, ?heures=72)
      /local/bureau           what the Bureau shows: the latest point du jour, the open points of the active projects, questions, comments (GET)
      /local/outbox           the files that wait for your validation (statut: a-valider), with the file each fiche describes (GET)
      /local/outbox/valider   validates files: their type's end status and maj today in the header (POST, local pages only)
@@ -1669,8 +1669,8 @@ function listOutbox() {
   return { root, aujourdhui: dayKey(new Date()), entrees, projets, questions: countQuestions(root) };
 }
 
-/* The feed (« Produit pour toi », read by the pont plugin): what was produced in the workspace in the last hours, newest
-   first, and around it a small dashboard.
+/* The feed (« Ce qui s'est fait », the lower part of the Bureau): what was produced in the workspace in the last hours,
+   newest first, with the health of the AIOS.
    - A fiche with a source: field was made by a routine (auto), one without in a session (manuel). Fiches of one object's
      folder (below a domain's own folder) made by the same hand within 15 minutes are one entry. The system's own files
      (journal, systeme, skills, interface, memory, bureau, vues, outbox…) stay out.
@@ -1681,10 +1681,9 @@ function listOutbox() {
      the session's title and the skills it opened (the Skill tool, or a Read of a SKILL.md): read in the background,
      a few bytes at a time (only what was added since the last read), never more than 8 days back. A skill counts as opened when the
      Skill tool ran it, or a Read or a shell command named its SKILL.md.
-   - The dashboard: the targets of the okr plugin when it is plugged (domaines/operations/okr.md, « Où on en est »), what
-     waits for the user (Outbox, questions, comments, a routine whose last line says something awaits an answer), the
-     health of the AIOS (passages of the last 24 h, the next routine, the last backup, files not committed, the
-     checker's alerts) and the cost of the last 7 days (data/arms-usage.json, written by refresh/usage.mjs). */
+   - Beside it: the health of the AIOS (passages of the last 24 h, the next routine, the last backup, files not
+     committed, the checker's alerts) and the routines whose last line says something waits for an answer (« 3 brouillons
+     attendent ta réponse »), which the Bureau shows with what waits for you. */
 const FIL_HORS = ['journal/', 'systeme/', 'skills/', 'interface/', 'memory/', 'bureau/', 'vues/', 'outbox/', 'archives/', 'plugins/', 'processus/', 'projets/'];
 const FIL_MUETTES = /^(sauvegarde|synchro|envoi-serveur|jeton|usage-de-l-interface|alerte-des-routines|points-ouverts)/;
 const FIL_RIEN = /^(→\s*)?(0 fichier|rien\b|déjà à jour|aucun|pas de |nothing|no change|fait\s+\S+\.m?js)|:\s*pas de |rien à (faire|juger)/i;
@@ -1786,23 +1785,6 @@ function filGit(root) {
   return FIL_GIT.promesse;
 }
 
-/* ---- the targets of the okr plugin: the « Où on en est » table of domaines/operations/okr.md ---- */
-function filNombre(s) { const m = /(\d[\d\s  ]*(?:[.,]\d+)?)/.exec(String(s || '')); return m ? +m[1].replace(/[\s  ]/g, '').replace(',', '.') : null; }
-function filCibles(root) {
-  const t = readText(path.join(root, 'domaines', 'operations', 'okr.md'));
-  if (!t) return null;
-  const i = t.search(/^## Où on en est/m); if (i < 0) return null;
-  const partie = t.slice(i).split(/\n## /)[0], releve = (/Relevé du (\d{4}-\d{2}-\d{2})/.exec(partie) || [])[1] || '';
-  const lignes = [];
-  for (const r of tablesOf(partie, 'Résultat clé')) {
-    const nom = unquote(r['Résultat clé'] || ''), cible = unquote(r.Cible || ''), auj = unquote(r["Aujourd'hui"] || r['Aujourd’hui'] || '');
-    const v = filNombre(auj), c = filNombre(cible);
-    if (!nom || v === null || !c) continue;
-    lignes.push({ nom, valeur: v, cible: c, unite: cible.replace(/^[^\d]*\d[\d\s  ]*(?:[.,]\d+)?\s*/, '').trim(), detail: auj.replace(/^[^(,;]*?\d[\d\s  ]*(?:[.,]\d+)?\s*(\$ ?CA|\$ ?US|€)?\s*/, '').replace(/^[,;]\s*/, '').trim() });
-  }
-  return lignes.length ? { releve, lignes } : null;
-}
-
 async function listFil(heures) {
   const root = workspaceRoot();
   if (!root) return { error: 'Aucun workspace défini (config/workspace.json)', items: [] };
@@ -1844,14 +1826,8 @@ async function listFil(heures) {
   const comptes = { manuel: 0, auto: 0, plante: 0, ok: 0, routinesOk: ok };
   for (const i of items) comptes[i.sorte] += i.genre === 'fiche' ? i.n : 1;
 
-  /* ---- the dashboard ---- */
+  /* ---- the health of the AIOS, and the routines whose last line says something waits for an answer ---- */
   const attente = [];
-  try { const n = listOutbox().entrees.length; if (n) attente.push({ n, texte: n > 1 ? 'fiches à valider' : 'fiche à valider', lien: '/outbox/' }); } catch (_) { }
-  try { const n = countQuestions(root); if (n) attente.push({ n, texte: n > 1 ? 'questions du rangement' : 'question du rangement', lien: '/fichiers/?f=' + encodeURIComponent('bureau/questions.md') }); } catch (_) { }
-  try {
-    const c = (JSON.parse(readText(path.join(root, 'bureau', 'commentaires.json')) || '{}').commentaires || []);
-    if (c.length) attente.push({ n: c.length, texte: c.length > 1 ? 'commentaires sur des fiches' : 'commentaire sur une fiche', detail: c.length === 1 ? path.posix.basename(c[0].fiche || '', '.md') : '', lien: '/fichiers/' + (c.length === 1 && c[0].fiche ? '?f=' + encodeURIComponent(c[0].fiche) : '') });
-  } catch (_) { }
   for (const [cle, d] of Object.entries(derniers)) {
     if (maintenant - d.t > 36 * 36e5) continue;
     const m = /(\d+)\s+(\S.*?attend(?:ent)?\s+ta réponse[^:,]*)/i.exec(String(d.sortie[d.sortie.length - 1] || '').replace(/^→\s*/, ''));
@@ -1864,13 +1840,7 @@ async function listFil(heures) {
   }
   let alertes = null;
   try { const a = JSON.parse(readText(path.join(root, 'journal', 'alertes.json')) || '{}'), v = Object.values(a).sort(); if (v.length) alertes = { n: v.length, depuis: v[0] }; } catch (_) { }
-  let cout = null;
-  try {
-    const u = JSON.parse(fs.readFileSync(path.join(KIT, 'data', 'arms-usage.json'), 'utf8')), top = (u.skills || []).filter((s) => s.cost7 > 0).sort((a, b) => b.cost7 - a.cost7)[0];
-    if (u.totals && u.totals['7']) cout = { total: u.totals['7'].cost, top: top ? { nom: top.id || top.name, cout: top.cost7 } : null, au: u.generatedAt || '' };
-  } catch (_) { }
-  const tableau = { cibles: filCibles(root), attente,
-    sante: { passages24: n24, plantes24, prochaine, sauvegarde, nonEnregistres: await filGit(root), alertes }, cout };
+  const tableau = { attente, sante: { passages24: n24, plantes24, prochaine, sauvegarde, nonEnregistres: await filGit(root), alertes } };
   return { heures: h, maintenant, aujourdhui: dayKey(new Date()), comptes, items: items.slice(0, 400).map(({ dir, ...x }) => x), tableau,
     sessionsLues: FIL_SESSIONS.fin > 0 };
 }

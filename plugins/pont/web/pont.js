@@ -47,7 +47,6 @@
     { id: 'routines', nom: 'Routines', adresse: '/routines/' }, { id: 'fichiers', nom: 'Fichiers', adresse: '/fichiers/' },
     { id: 'outbox', nom: 'Outbox', adresse: '/outbox/' }, { id: 'reglages', nom: 'Réglages', adresse: '/reglages/' },
   ];
-  const PAR_MENU_FIL = () => MENU.some((m) => m.id === 'fil');
   const MURS_BASE = [
     { nom: "Aujourd'hui", sous: "Ce qui t'attend", court: 'AUJ', ids: ['bureau', 'outbox', 'projets'] },
     { nom: 'Savoir', sous: 'Ton second cerveau', court: 'SAV', ids: ['accueil', 'fichiers'] },
@@ -62,8 +61,6 @@
     const mur = SECTEURS.find((s) => s.ids.includes(m.id)) || SECTEURS.slice().sort((a, b) => a.ecrans.length - b.ecrans.length)[0];
     mur.ecrans.push({ id: m.id, nom: NOMS[m.id] || m.nom, url: adresseDe(m) });
   }
-  /* Un écran du pont lui-même, hors du menu : « Produit pour toi », le fil de ce qui a été fait (fil/), en tête du mur Aujourd'hui */
-  if (!PAR_MENU_FIL()) SECTEURS[0].ecrans.unshift({ id: 'fil', nom: 'Produit pour toi', url: '/plugins/pont/fil/' });
   for (const s of SECTEURS) s.ecrans.sort((a, b) => (s.ids.indexOf(a.id) + 1 || 99) - (s.ids.indexOf(b.id) + 1 || 99));
   for (let i = SECTEURS.length - 1; i >= 0; i--) if (!SECTEURS[i].ecrans.length) SECTEURS.splice(i, 1);
   const N = SECTEURS.length, PAS = 2 * Math.PI / N;
@@ -73,7 +70,7 @@
 
   /* ---------- Les chiffres de chaque écran, lus dans l'interface ---------- */
   const D = {};
-  const SOURCES = { bureau: ['bureau'], fil: ['fil'], outbox: ['outbox'], projets: ['projets'], accueil: ['meta', 'reglages'], fichiers: ['files'], skills: ['competences'],
+  const SOURCES = { bureau: ['bureau'], outbox: ['outbox'], projets: ['projets'], accueil: ['meta', 'reglages'], fichiers: ['files'], skills: ['competences'],
     connecteurs: ['connecteurs'], routines: ['routines'], reglages: ['reglages'] };
   async function lire(cle) {
     try {
@@ -93,12 +90,6 @@
       return { chiffre: attend.length, unite: "T'ATTEND", sous: p ? `POINT DU ${jj(p.date)}` : 'PAS ENCORE DE POINT DU JOUR',
         puce: `${pluriel(q, 'QUESTION', 'QUESTIONS')} · ${pluriel(c, 'COMMENTAIRE', 'COMMENTAIRES')} · ${pluriel(po, 'PROJET OUVERT', 'PROJETS OUVERTS')}`, titreListe: "CE QUI T'ATTEND",
         lignes: attend.slice(0, 5).map((l) => ({ t: sansMd(l), v: '' })) };
-    },
-    fil: ({ fil: d }) => {
-      const c = d.comptes || {}, l = (d.items || []).slice(0, 5);
-      return { chiffre: (c.manuel || 0) + (c.auto || 0), unite: 'PRODUITS · ' + (d.heures >= 48 && d.heures % 24 === 0 ? d.heures / 24 + ' J' : (d.heures || 72) + ' H'), sous: `${nf.format(c.manuel || 0)} AVEC TOI · ${nf.format(c.auto || 0)} AUTOMATIQUES · ${nf.format(c.ok || 0)} ROUTINES`,
-        puce: c.plante ? pluriel(c.plante, 'ROUTINE PLANTÉE', 'ROUTINES PLANTÉES') : 'AUCUNE ROUTINE PLANTÉE', titreListe: 'LE FIL',
-        lignes: l.map((x) => ({ t: (x.sorte === 'plante' ? '✕ ' : x.sorte === 'auto' || x.sorte === 'ok' ? '⚙ ' : '') + x.titre, v: new Date(x.m).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) })) };
     },
     outbox: ({ outbox: d }) => {
       const l = (d.entrees || []).slice().sort((a, b) => String(b.depuis).localeCompare(String(a.depuis)));
