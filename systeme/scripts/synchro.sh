@@ -11,6 +11,9 @@ cd "$(dirname "$0")/../.." || exit 1
 
 DEPOT=origin
 if git remote get-url prive >/dev/null 2>&1; then DEPOT=prive; fi
+# Le Python : celui que donne lancer.py (PYTHON), sinon python3, sinon python (Windows)
+PY="${PYTHON:-}"
+if [ -z "$PY" ]; then if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi; fi
 BRANCHE=main
 # Le pilote « ours » nommé dans .gitattributes vit dans la config de chaque machine : on le déclare à chaque passage.
 git config merge.ours.driver true
@@ -44,9 +47,9 @@ fusionner() {
 envoyer() {
   local message="${1:-Sauvegarde de nuit}"
   sur_main || return 1
-  python3 systeme/scripts/verifier.py --sauvegarde || return 1
+  "$PY" systeme/scripts/verifier.py --sauvegarde || return 1
   # Les fichiers générés partent à jour dans le même enregistrement que le travail du jour.
-  python3 systeme/scripts/index.py >/dev/null || echo "index.py a échoué : les fichiers générés ne sont pas refaits"
+  "$PY" systeme/scripts/index.py >/dev/null || echo "index.py a échoué : les fichiers générés ne sont pas refaits"
   git add -A
   if ! git diff --cached --quiet; then git commit -q --no-verify -m "$message"; fi
   # Deux essais : si une autre machine a envoyé entre la fusion et l'envoi, on refusionne une fois.
@@ -72,7 +75,7 @@ envoyer() {
     fi
     # Refaits seulement si GitHub a apporté quelque chose : sinon, ils sont déjà à jour.
     if [ "$recu" = 1 ]; then
-      python3 systeme/scripts/index.py >/dev/null || echo "index.py a échoué : les fichiers générés ne sont pas refaits"
+      "$PY" systeme/scripts/index.py >/dev/null || echo "index.py a échoué : les fichiers générés ne sont pas refaits"
       git add -A
       if ! git diff --cached --quiet; then git commit -q --no-verify -m "Fichiers générés, après fusion"; fi
     fi
