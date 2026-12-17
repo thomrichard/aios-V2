@@ -58,8 +58,7 @@ metadata:
 - Ne branche aucun outil pendant l'installation : note-le seulement. Les routines ne s'allument qu'à l'étape 8, après son oui.
 
 ## Journal des changements
-- 2026-10-22 · création · questions imposées pour remplir AGENTS.md
-- 2026-10-22 · l'entretien passe par grill-me · une seule façon de poser des questions
+- 2026-10-22 · création, l'entretien passe par grill-me · questions imposées pour remplir AGENTS.md, une seule façon de poser des questions
 - 2026-10-22 · reprise d'un profil déposé dans inbox/ · préparer avant un atelier, installer ensuite
 - 2026-10-22 · profil donné avec l'adresse du socle, distant renommé `socle` · installer en une phrase
 - 2026-10-22 · étape interface · le kit de Jay est dans le socle, branché sur le workspace
