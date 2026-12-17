@@ -13,7 +13,6 @@ Pour qui veut piloter son AIOS depuis un cockpit plutôt que depuis un menu. San
 - **Les chiffres du moment.** Chaque écran montre ce qui compte dans son onglet (ce qui attend ta validation, l'avancement des projets, les passages des routines…), lu en direct dans l'interface (`/local/…`), et relu à chaque retour sur le pont.
 - **La vraie page au clic.** L'écran se déplie en page SM4RT, dans le cadre du pont, son menu masqué, avec les couleurs choisies dans Réglages > Affichage. Échap la replie à sa place.
 - **Tes couleurs, ton mode, ta police.** Le pont suit Réglages > Affichage, comme les pages de SM4RT : la couleur (turquoise, braise, glacier, violet) devient celle de ses écrans et de son décor, le mode jour l'éclaircit, la police devient celle de ses titres (les petites étiquettes restent en JetBrains Mono). `web/palette.js` lit le réglage (`/assets/apparence.js`) et pose les couleurs ; un réglage changé ailleurs (une page dépliée, un autre onglet) recharge le pont à sa place, sur le même mur ou la même page.
-- **Produit pour toi.** En tête du mur Aujourd'hui, un écran de plus, hors du menu : le fil de ce qui a été produit dans ton AIOS (3 jours par défaut, ou 24 h, ou 7 jours), le plus récent en haut, une pastille par ligne. Bleu : un document fait avec toi (une fiche sans champ `source:`) ; jaune : un document fait par une automatisation (avec `source:`) ; vert : une routine qui a produit quelque chose ; rouge : une routine plantée. Un clic ouvre les détails : pour un document, son résumé, la session Claude Code et les skills qui l'ont fait, son chemin ; pour une routine, sa skill, la fin de sa sortie, sa durée, son coût. Une recherche, et la légende qui filtre. Autour, un petit tableau de bord : les cibles du plugin okr s'il est branché, ce qui t'attend (Outbox, questions, commentaires), la santé (passages des dernières 24 h, prochaine routine, sauvegarde, fichiers pas enregistrés, alertes) et le coût des 7 derniers jours. Un bouton ramène au pont. Sa page : `plugins/pont/web/fil/`, lue dans `/local/fil`.
 - **Jarvis.** « / » (ou le bouton en haut) ouvre le Jarvis du socle (`/local/jarvis`) : il ouvre une page, une app, ou cherche une fiche, et le pont suit.
 
 Rien ne tourne à part : c'est une page servie par l'interface, avec le three.js et les polices du socle. Il marche sur Mac, Linux et Windows.
@@ -23,8 +22,7 @@ Rien ne tourne à part : c'est une page servie par l'interface, avec le three.js
 | Quoi | Où |
 |---|---|
 | La page du pont | `plugins/pont/web/`, servie par l'interface à `/plugins/pont/` |
-| Ses couleurs et sa police, d'après Réglages > Affichage | `plugins/pont/web/palette.js` (chargé par le pont et par le fil) |
-| Le fil « Produit pour toi » | `plugins/pont/web/fil/`, servi à `/plugins/pont/fil/`, avec ses données dans `/local/fil` (le serveur du socle) |
+| Ses couleurs et sa police, d'après Réglages > Affichage | `plugins/pont/web/palette.js` |
 | Le pont comme accueil : `/` ouvre le pont ; SM4RT sans le pont reste sur `/bureau/` (bouton « Accueil classique » du pont) | `interface/os-config.json`, `"accueil": "pont"` |
 | Ou le pont ouvert sur le Bureau : `/` ouvre le pont, l'écran Bureau déplié ; Échap ramène aux murs | `interface/os-config.json`, `"accueil": "pont#bureau"` |
 | Ou le pont ouvert sur la Galaxie : `/` ouvre le pont, l'écran Second cerveau déplié ; Échap ramène aux murs | `interface/os-config.json`, `"accueil": "pont#accueil"` |
@@ -52,6 +50,8 @@ La page reste joignable sur `/plugins/pont/` (elle arrive avec le socle) ; seul 
 ## Mettre à jour
 
 `git pull socle main` met le pont à jour. Ses réglages (son, mouvement) vivent dans ton navigateur, pas dans le dépôt.
+
+Depuis le 2026-12-17, le fil « Produit pour toi » n'est plus un écran du pont : il est dans le Bureau, sa partie « Ce qui s'est fait », avec ses filtres 24 h, 3 jours et 7 jours.
 
 ## Ce qui viendra
 

@@ -1,7 +1,7 @@
 /* Le pont suit Réglages > Affichage : la couleur, le mode (nuit ou jour) et la police choisis pour SM4RT
    (window.Apparence, /assets/apparence.js, à charger avant ce fichier). Il pose ses variables CSS sur <html>
    et publie window.PontPalette, que pont.js lit pour dessiner ses écrans et son décor 3D.
-   Un réglage changé ailleurs (une page SM4RT, un autre onglet) recharge la page à sa place : voir pont.js et fil.js. */
+   Un réglage changé ailleurs (une page SM4RT, un autre onglet) recharge la page à sa place : voir pont.js. */
 (() => {
   'use strict';
   const A = window.Apparence ? Apparence.get() : { couleur: 'turquoise', police: 'systeme' };
@@ -46,8 +46,6 @@
     '--c-rgb': P.rvb(c), '--c2-rgb': P.rvb(c2), '--o-rgb': P.rvb(P.o), '--sombre-rgb': P.sombre,
     '--verre': `rgba(${P.sombre}, 0.9)`, '--bord': P.rgba(c, 0.45), '--cadre-fond': P.cadre,
     '--barre-haut': P.barreHaut, '--barre-bas': P.barreBas, '--page-fond': P.page, '--ui': P.ui,
-    /* les noms du fil (fil/fil.css) */
-    '--texte': P.c3, '--doux': jour ? '#4A5E68' : melange(c2, '#6A8796', 0.55), '--accent': c,
   };
   for (const k in vars) s.setProperty(k, vars[k]);
   s.colorScheme = jour ? 'light' : 'dark';
