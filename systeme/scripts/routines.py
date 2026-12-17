@@ -14,7 +14,9 @@ Usage : python3 systeme/scripts/routines.py installer <routine>... | --toutes
 macOS : une tâche launchd par routine, ~/Library/LaunchAgents/<prefixe>.<routine>.plist ; son journal dans
 ~/Library/Logs/sm4rt-<routine>.log. Un Mac qui dort lance la routine à son réveil.
 Linux : une ligne par routine dans ta crontab, repérée par « # <prefixe>.<routine> ».
-Windows : pas encore ; le Planificateur de tâches peut lancer la même commande.
+Windows : une tâche par routine dans le Planificateur de tâches, nommée <prefixe>.<routine>, sans droits
+d'administrateur ; son journal dans %LOCALAPPDATA%\sm4rt\<routine>.log. Un PC éteint ou en veille lance la
+routine dès qu'il le peut. (Sous Windows, écris python au lieu de python3.)
 L'état de la routine passe à « en place » (installer) ou « à construire » (retirer) dans systeme/routines.md.
 """
 import os
@@ -24,6 +26,10 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
+from datetime import date
+from xml.etree import ElementTree
+from xml.sax.saxutils import escape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from index import tableau  # noqa: E402
@@ -239,13 +245,145 @@ def en_place_linux(prefixe, r):
     return "en place" if any(l.endswith(f"# {prefixe}.{r['id']}") for l in crontab()) else "absente"
 
 
+# ---------------------------- Windows ----------------------------
+
+TACHE_NS = "http://schemas.microsoft.com/windows/2004/02/mit/task"
+JOURS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+MOIS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+        "November", "December"]
+
+
+def declencheurs(cron):
+    """Le cron en déclencheurs du Planificateur de tâches (XML) : un par heure et minute."""
+    parts = cron.split()
+    if len(parts) != 5:
+        raise ValueError(f"cron « {cron} » : il faut cinq champs")
+    minutes, heures = champ(parts[0], 0, 59), champ(parts[1], 0, 23)
+    jours, mois, semaine = champ(parts[2], 1, 31), champ(parts[3], 1, 12), champ(parts[4], 0, 7)
+    if minutes is None or heures is None:
+        raise ValueError(f"cron « {cron} » : sous Windows, la minute et l'heure doivent être des nombres")
+    if semaine is not None:
+        noms = sorted({JOURS[j] for j in semaine}, key=JOURS.index)
+        regle = ("<ScheduleByWeek><WeeksInterval>1</WeeksInterval><DaysOfWeek>"
+                 + "".join(f"<{n} />" for n in noms) + "</DaysOfWeek></ScheduleByWeek>")
+    elif jours is not None or mois is not None:
+        regle = ("<ScheduleByMonth><DaysOfMonth>"
+                 + "".join(f"<Day>{j}</Day>" for j in (jours or range(1, 32)))
+                 + "</DaysOfMonth><Months>"
+                 + "".join(f"<{MOIS[m - 1]} />" for m in (mois or range(1, 13)))
+                 + "</Months></ScheduleByMonth>")
+    else:
+        regle = "<ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay>"
+    jour = date.today().isoformat()
+    return "".join(f"<CalendarTrigger><StartBoundary>{jour}T{h:02d}:{m:02d}:00</StartBoundary>"
+                   f"<Enabled>true</Enabled>{regle}</CalendarTrigger>"
+                   for h in heures for m in minutes)
+
+
+def nom_tache(prefixe, r):
+    return f"{prefixe}.{r['id']}"
+
+
+def journal_windows(prefixe, r):
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    return os.path.join(base, "sm4rt", f"{'' if prefixe == 'com.sm4rt' else prefixe + '.'}{r['id']}.log")
+
+
+def xml_tache(prefixe, r):
+    """La tâche : cmd lance lancer.py dans le dossier de l'AIOS et garde sa sortie dans le journal."""
+    # cmd /c "..." : avec plus de deux guillemets, cmd retire le premier et le dernier, et garde ceux du milieu
+    ligne = f'/c ""{sys.executable}" "{LANCER}" {r["id"]} >> "{journal_windows(prefixe, r)}" 2>&1"'
+    return f"""<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="{TACHE_NS}">
+  <RegistrationInfo><Description>AIOS : routine {escape(r['nom'])} ({escape(RACINE)})</Description></RegistrationInfo>
+  <Triggers>{declencheurs(r['cron'])}</Triggers>
+  <Principals><Principal id="Author"><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <ExecutionTimeLimit>PT4H</ExecutionTimeLimit>
+    <Enabled>true</Enabled>
+  </Settings>
+  <Actions Context="Author"><Exec>
+    <Command>cmd.exe</Command>
+    <Arguments>{escape(ligne)}</Arguments>
+    <WorkingDirectory>{escape(RACINE)}</WorkingDirectory>
+  </Exec></Actions>
+</Task>
+"""
+
+
+def schtasks(*args):
+    return subprocess.run(["schtasks", *args], capture_output=True, text=True)
+
+
+def autre_aios_windows(prefixe, r):
+    """Le dossier de l'autre AIOS à qui appartient déjà cette tâche, ou None."""
+    lu = schtasks("/Query", "/TN", nom_tache(prefixe, r), "/XML")
+    if lu.returncode:
+        return None
+    try:
+        # la déclaration annonce UTF-16, mais le texte est déjà décodé : on l'enlève avant de lire
+        racine = ElementTree.fromstring(re.sub(r"^\s*<\?xml[^>]*\?>", "", lu.stdout))
+        dossier = racine.findtext(f".//{{{TACHE_NS}}}WorkingDirectory") or ""
+    except ElementTree.ParseError:
+        return None
+    return dossier if dossier and os.path.normcase(os.path.realpath(dossier)) != os.path.normcase(os.path.realpath(RACINE)) else None
+
+
+def installer_windows(prefixe, r, essai):
+    autre = autre_aios_windows(prefixe, r) if not essai else None
+    if autre:
+        raise ValueError(f"la tâche {nom_tache(prefixe, r)} appartient déjà à un autre AIOS ({autre}) : "
+                         f"choisis un autre début de nom avec --prefixe")
+    contenu = xml_tache(prefixe, r)
+    if essai:
+        print(f"Créerait la tâche {nom_tache(prefixe, r)} dans le Planificateur de tâches :\n{contenu}")
+        return
+    os.makedirs(os.path.dirname(journal_windows(prefixe, r)), exist_ok=True)
+    fd, chemin = tempfile.mkstemp(suffix=".xml")
+    os.close(fd)
+    try:
+        with open(chemin, "w", encoding="utf-16") as f:
+            f.write(contenu)
+        fait = schtasks("/Create", "/TN", nom_tache(prefixe, r), "/XML", chemin, "/F")
+    finally:
+        os.remove(chemin)
+    if fait.returncode:
+        raise ValueError(f"le Planificateur de tâches a refusé : {(fait.stderr or fait.stdout).strip()}")
+
+
+def retirer_windows(prefixe, r, essai):
+    autre = autre_aios_windows(prefixe, r)
+    if autre:
+        raise ValueError(f"la tâche {nom_tache(prefixe, r)} appartient à un autre AIOS ({autre}) : je n'y touche pas")
+    if essai:
+        print(f"Retirerait la tâche {nom_tache(prefixe, r)}")
+        return
+    schtasks("/Delete", "/TN", nom_tache(prefixe, r), "/F")
+
+
+def en_place_windows(prefixe, r):
+    if schtasks("/Query", "/TN", nom_tache(prefixe, r)).returncode:
+        return "absente"
+    autre = autre_aios_windows(prefixe, r)
+    return f"prise par un autre AIOS ({autre})" if autre else "en place"
+
+
 # ---------------------------- commandes ----------------------------
+
+FONCTIONS = {
+    "Darwin": (installer_mac, retirer_mac, en_place_mac),
+    "Linux": (installer_linux, retirer_linux, en_place_linux),
+    "Windows": (installer_windows, retirer_windows, en_place_windows),
+}
 
 def systeme():
     nom = platform.system()
-    if nom not in ("Darwin", "Linux"):
-        sys.exit("Windows n'est pas encore pris en charge : dans le Planificateur de tâches, crée une tâche par routine, "
-                 f"à l'heure de sa colonne Cron, qui lance : python \"{LANCER}\" <routine>")
+    if nom not in FONCTIONS:
+        sys.exit(f"{nom} n'est pas pris en charge : macOS, Linux et Windows seulement.")
     return nom
 
 
@@ -265,11 +403,11 @@ def choisir(noms, toutes):
 
 
 def etat(prefixe):
-    mac = systeme() == "Darwin"
+    en_place = FONCTIONS[systeme()][2]
     print("Routines de systeme/routines.md :")
     prise = False
     for r in routines():
-        ici = (en_place_mac if mac else en_place_linux)(prefixe, r)
+        ici = en_place(prefixe, r)
         prise = prise or ici.startswith("prise par")
         print(f"  {r['id']:<22} {r['cron']:<16} tableau : {r['etat']:<13} machine : {ici}")
     if prise:
@@ -296,7 +434,7 @@ def main():
     if action not in ("installer", "retirer"):
         print(__doc__)
         return 1
-    mac = systeme() == "Darwin"
+    installer, retirer, _ = FONCTIONS[systeme()]
     code = 0
     for r in choisir(noms, toutes):
         if action == "installer":
@@ -306,7 +444,7 @@ def main():
                 code = 1
                 continue
             try:
-                (installer_mac if mac else installer_linux)(prefixe, r, essai)
+                installer(prefixe, r, essai)
             except (ValueError, subprocess.CalledProcessError) as e:
                 print(f"{r['nom']} : pas installée, {e}.")
                 code = 1
@@ -316,7 +454,7 @@ def main():
                 print(f"{r['nom']} : en place ({r['cron']}).")
         else:
             try:
-                (retirer_mac if mac else retirer_linux)(prefixe, r, essai)
+                retirer(prefixe, r, essai)
             except ValueError as e:
                 print(f"{r['nom']} : pas retirée, {e}.")
                 code = 1

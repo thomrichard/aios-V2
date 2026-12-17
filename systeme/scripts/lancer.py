@@ -16,8 +16,10 @@ import collections
 import datetime
 import json
 import os
+import platform
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,6 +29,32 @@ RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 COMMANDES = {"claude": "claude -p", "codex": "codex exec", "gemini": "gemini -p"}
 JOURNAL = os.path.join(RACINE, "journal", "routines.jsonl")
 MESURE = "LANCER_MESURE"  # chemin d'un fichier où une skill lancée par une routine directe laisse sa mesure, au lieu de sa ligne du journal
+
+
+def bash_de_git():
+    """Windows : le bash livré avec Git (celui de System32 est WSL, un autre système), ou None."""
+    git = shutil.which("git")
+    dossier = os.path.dirname(git) if git else ""
+    for _ in range(3):
+        if not dossier:
+            break
+        bash = os.path.join(dossier, "bin", "bash.exe")
+        if os.path.exists(bash):
+            return bash
+        dossier = os.path.dirname(dossier)
+    bash = shutil.which("bash")
+    return bash if bash and "system32" not in bash.lower() else None
+
+
+def pour_ce_systeme(commande):
+    """Sous Windows, python3 et bash manquent souvent : la commande prend ce Python-ci et le bash de Git."""
+    if platform.system() != "Windows":
+        return commande
+    commande = re.sub(r"(?<![\w./\\-])python3(?=\s)", lambda m: f'"{sys.executable}"', commande)
+    bash = bash_de_git()
+    if bash:
+        commande = re.sub(r"(?<![\w./\\-])bash(?=\s)", lambda m: f'"{bash}"', commande)
+    return commande
 
 
 def lire_env():
@@ -160,7 +188,9 @@ def main():
         os.close(fd)
         os.environ[MESURE] = fichier_mesure
         try:
-            code, sortie, _ = executer(commande_directe, shell=True)
+            # les scripts shell (synchro.sh) prennent le même Python que lancer.py
+            os.environ.setdefault("PYTHON", sys.executable)
+            code, sortie, _ = executer(pour_ce_systeme(commande_directe), shell=True)
             try:
                 with open(fichier_mesure, encoding="utf-8") as f:
                     mesure = json.loads(f.read() or "{}")
@@ -183,6 +213,8 @@ def main():
         print(f"Agent inconnu : {agent} (claude, codex ou gemini)")
         return 1
     commande = shlex.split(env.get(f"CMD_{agent.upper()}", COMMANDES[agent]))
+    # Windows : claude s'installe en claude.cmd, que subprocess ne trouve pas sans son chemin complet
+    commande[0] = shutil.which(commande[0]) or commande[0]
     # Le jeton longue durée de claude (claude setup-token) : une session de nuit ne peut pas se reconnecter seule
     if env.get("CLAUDE_CODE_OAUTH_TOKEN"):
         os.environ["CLAUDE_CODE_OAUTH_TOKEN"] = env["CLAUDE_CODE_OAUTH_TOKEN"]
