@@ -110,6 +110,23 @@ def passages(copie, cle):
         return []
 
 
+def essais_premiere_sauvegarde(copie, base):
+    """Un dépôt GitHub neuf, encore vide : la première nuit y crée la branche, la deuxième y ajoute."""
+    vide = os.path.join(base, "vide.git")
+    git(base, "init", "-q", "--bare", vide)
+    git(copie, "remote", "set-url", "prive", vide)
+    try:
+        ecrire(copie, os.path.join("journal", "log.md"), "- essai · première nuit\n", ajouter=True)
+        code, sortie = script(copie, "lancer.py", "sauvegarde-de-nuit")
+        essai("sauvegarde : la première nuit crée la branche sur un dépôt vide", code == 0 and envoyes(vide) > 0, sortie)
+        avant = envoyes(vide)
+        ecrire(copie, os.path.join("journal", "log.md"), "- essai · deuxième nuit\n", ajouter=True)
+        code, sortie = script(copie, "lancer.py", "sauvegarde-de-nuit")
+        essai("sauvegarde : la deuxième nuit ajoute un seul enregistrement", code == 0 and envoyes(vide) == avant + 1, sortie)
+    finally:
+        git(copie, "remote", "set-url", "prive", os.path.join(base, "prive.git"))
+
+
 def essais_sauvegarde(copie, prive):
     code, sortie = script(copie, "verifier.py")
     essai("le vérificateur passe sur la copie", code == 0, sortie)
@@ -269,6 +286,7 @@ def main():
         copie, prive = copier(base)
         preparer_routines(copie)
         essais_sauvegarde(copie, prive)
+        essais_premiere_sauvegarde(copie, base)
         essais_journal(copie)
         essais_alerte(copie, base)
         essais_relecture(copie)

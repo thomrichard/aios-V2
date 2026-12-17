@@ -45,22 +45,37 @@ envoyer() {
   local message="${1:-Sauvegarde de nuit}"
   sur_main || return 1
   python3 systeme/scripts/verifier.py --sauvegarde || return 1
+  # Les fichiers générés partent à jour dans le même enregistrement que le travail du jour.
+  python3 systeme/scripts/index.py >/dev/null || echo "index.py a échoué : les fichiers générés ne sont pas refaits"
   git add -A
   if ! git diff --cached --quiet; then git commit -q --no-verify -m "$message"; fi
   # Deux essais : si une autre machine a envoyé entre la fusion et l'envoi, on refusionne une fois.
   local essai
   for essai in 1 2; do
-    if ! git fetch -q "$DEPOT" "$BRANCHE"; then
+    if ! git fetch -q "$DEPOT" "$BRANCHE" 2>/dev/null; then
+      # Un dépôt neuf, encore vide : GitHub répond, mais la branche n'existe pas. Le premier envoi la crée.
+      local code=0
+      git ls-remote --exit-code --heads "$DEPOT" "$BRANCHE" >/dev/null 2>&1 || code=$?
+      if [ "$code" = 2 ]; then
+        if git push -q -u "$DEPOT" "$BRANCHE"; then echo "premier envoi : la branche $BRANCHE est créée sur GitHub"; return 0; fi
+        echo "premier envoi refusé par GitHub : vérifie que l'ordinateur y est connecté (gh auth status)"
+        return 1
+      fi
       echo "GitHub injoignable : rien n'est envoyé, l'enregistrement reste sur cette machine"
       return 1
     fi
+    local recu=0
+    git merge-base --is-ancestor "$DEPOT/$BRANCHE" HEAD || recu=1
     if ! fusionner "$message"; then
       echo "fusion avec GitHub bloquée par un conflit : rien n'est envoyé, l'enregistrement reste sur cette machine"
       return 1
     fi
-    python3 systeme/scripts/index.py >/dev/null || echo "index.py a échoué : les fichiers générés ne sont pas refaits"
-    git add -A
-    if ! git diff --cached --quiet; then git commit -q --no-verify -m "Fichiers générés, après fusion"; fi
+    # Refaits seulement si GitHub a apporté quelque chose : sinon, ils sont déjà à jour.
+    if [ "$recu" = 1 ]; then
+      python3 systeme/scripts/index.py >/dev/null || echo "index.py a échoué : les fichiers générés ne sont pas refaits"
+      git add -A
+      if ! git diff --cached --quiet; then git commit -q --no-verify -m "Fichiers générés, après fusion"; fi
+    fi
     if git push -q "$DEPOT" "$BRANCHE"; then return 0; fi
   done
   echo "envoi GitHub refusé deux fois : l'enregistrement reste sur cette machine"
