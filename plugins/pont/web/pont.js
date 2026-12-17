@@ -70,7 +70,7 @@
 
   /* ---------- Les chiffres de chaque écran, lus dans l'interface ---------- */
   const D = {};
-  const SOURCES = { bureau: ['bureau'], outbox: ['outbox'], projets: ['projets'], accueil: ['meta', 'reglages'], fichiers: ['files'], skills: ['competences'],
+  const SOURCES = { bureau: ['bureau', 'outbox', 'fil?heures=24'], outbox: ['outbox'], projets: ['projets'], accueil: ['meta', 'reglages'], fichiers: ['files'], skills: ['competences'],
     connecteurs: ['connecteurs'], routines: ['routines'], reglages: ['reglages'] };
   async function lire(cle) {
     try {
@@ -81,15 +81,20 @@
   const auj = new Date().toISOString().slice(0, 10);
   const age = (ms) => { const j = Math.floor((Date.now() - ms) / 864e5); return j <= 0 ? 'AUJ.' : j + ' J'; };
   const barreMax = (liste) => { const m = Math.max(1, ...liste.map((x) => x[1])); return liste.map(([t, v]) => ({ t, v: nf.format(v), barre: v / m })); };
-  /* le Bureau : ce qui t'attend dans le point du jour, les questions et les commentaires en attente */
-  const sansMd = (s) => String(s).replace(/^\s*[-*]\s+/, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|__|`/g, '');
+  /* le Bureau : le même compte que la page Bureau (« À toi de jouer ») : les fichiers à valider, les questions du
+     rangement, les commentaires et les routines qui attendent ta réponse */
   const CONTENUS = {
-    bureau: ({ bureau: d }) => {
-      const p = d.point, q = d.questions || 0, c = (d.commentaires || []).length, po = (d.pointsOuverts || {}).projets || 0;
-      const attend = p ? ((p.texte.split(/^## /m).find((s) => /attend/i.test(s.split('\n')[0])) || '').split('\n').filter((l) => /^\s*[-*]\s+\S/.test(l))) : [];
-      return { chiffre: attend.length, unite: "T'ATTEND", sous: p ? `POINT DU ${jj(p.date)}` : 'PAS ENCORE DE POINT DU JOUR',
-        puce: `${pluriel(q, 'QUESTION', 'QUESTIONS')} · ${pluriel(c, 'COMMENTAIRE', 'COMMENTAIRES')} · ${pluriel(po, 'PROJET OUVERT', 'PROJETS OUVERTS')}`, titreListe: "CE QUI T'ATTEND",
-        lignes: attend.slice(0, 5).map((l) => ({ t: sansMd(l), v: '' })) };
+    bureau: ({ bureau: d, outbox: o, 'fil?heures=24': f }) => {
+      const fichiers = ((o && o.entrees) || []).slice().sort((a, b) => String(a.depuis).localeCompare(String(b.depuis)));
+      const q = d.questions || 0, c = (d.commentaires || []).length;
+      const routines = (f && !f.error && f.tableau && f.tableau.attente) || [], r = routines.reduce((s, x) => s + x.n, 0);
+      const lignes = fichiers.map((x) => ({ t: x.titre || x.p, v: jj(x.depuis) }));
+      if (q) lignes.push({ t: pluriel(q, 'question du rangement', 'questions du rangement'), v: '' });
+      if (c) lignes.push({ t: pluriel(c, 'commentaire sur une fiche', 'commentaires sur tes fiches'), v: '' });
+      for (const x of routines) lignes.push({ t: nf.format(x.n) + ' ' + x.texte, v: '' });
+      return { chiffre: fichiers.length + q + c + r, unite: "T'ATTEND", sous: pluriel(fichiers.length, 'FICHIER À VALIDER', 'FICHIERS À VALIDER'),
+        puce: `${pluriel(q, 'QUESTION', 'QUESTIONS')} · ${pluriel(c, 'COMMENTAIRE', 'COMMENTAIRES')}${r ? ' · ' + pluriel(r, 'RÉPONSE DE ROUTINE', 'RÉPONSES DE ROUTINE') : ''}`,
+        titreListe: "À TOI DE JOUER", lignes: lignes.slice(0, 5) };
     },
     outbox: ({ outbox: d }) => {
       const l = (d.entrees || []).slice().sort((a, b) => String(b.depuis).localeCompare(String(a.depuis)));
