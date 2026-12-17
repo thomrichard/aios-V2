@@ -5,6 +5,7 @@
    shows how many files wait for your validation in the Outbox, and refreshes the data (routines, skills, connectors, usage). In the shell's
    frames, a click asks the shell to change tab (message sm4rt-menu); on its own, a page links to the others. The Bureau is
    a page of its own, not a tab of the shell: from the shell, a click on it leaves the shell for /bureau/.
+   When a plugin is the home (the pont), a link « Le pont » at the bottom leads back to it (/), from the shell too.
    The list of tabs is also published as window.SM4RT_MENU ({ id, nom, adresse }, Réglages last), even on a page
    without data-page: a plugin that shows the socle's tabs (plugins/pont/) reads it here, so it follows the menu. */
 (() => {
@@ -44,6 +45,7 @@
       return `<a class="rail-btn menu-lien" data-menu="${i[0]}" href="${i[2] || '/'}"${on ? ' aria-current="page"' : ''} title="${esc(i[1])}">${svg(i[3])}<span class="rail-libelle menu-libelle">${esc(i[1])}</span>${i[0] === 'outbox' ? '<span class="menu-badge" id="menu-badge" hidden></span>' : ''}</a>`;
     }).join('')}</div>
     <div class="rail-bas menu-bas">
+      <a class="rail-btn menu-lien" id="menu-pont" href="/" hidden title="Revenir au pont, ton accueil">${svg('<path d="M3.5 13.5 10 4l6.5 9.5"/><path d="M2.5 16.5h15M6.5 13.5h7"/>')}<span class="rail-libelle menu-libelle">Le pont</span></a>
       <a class="rail-btn menu-lien" data-menu="reglages" id="menu-reglages" href="/reglages/"${page === 'reglages' ? ' aria-current="page"' : ''} title="Réglages : affichage, domaines, types et statuts, champs, familles de skills">${svg('<circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>')}<span class="rail-libelle menu-libelle">Réglages</span></a>
       <button type="button" class="rail-btn" id="menu-actualiser" title="Actualiser les données : routines, skills, connecteurs et usage (sans appel au modèle)">${svg('<path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16 3.5v3.2h-3.2"/>')}<span class="rail-libelle menu-libelle" id="menu-actualiser-texte">Actualiser</span></button>
       <button type="button" class="rail-btn" id="menu-replier" aria-expanded="true" title="Replier le menu">${svg('<path id="menu-ico" d="M11 5 6 10l5 5M15 5l-5 5 5 5"/>')}<span class="rail-libelle menu-libelle" id="menu-replier-texte">Replier</span></button>
@@ -66,6 +68,7 @@
 
   /* a click: the shell changes tab, or the page links to the other */
   nav.addEventListener('click', e => {
+    if (embedded && e.target.closest('#menu-pont')) { e.preventDefault(); top.location.href = '/'; return; }
     const a = e.target.closest('a[data-menu]'); if (!a) return;
     if (a.getAttribute('aria-current') === 'page') { e.preventDefault(); return; }
     if (embedded && HORS_SHELL.has(a.dataset.menu)) { e.preventDefault(); top.location.href = a.href; return; }
@@ -106,6 +109,14 @@
   fetch('/api/health', { cache: 'no-store' }).then(r => r.json()).then(d => {
     if (!d.ok) throw 0;
     const nom = typeof d.agent === 'string' ? d.agent : '';
+    /* a plugin chosen as the home (plugins/pont/, os-config.json "accueil": "pont…"): a link at the bottom leads back to it */
+    const pont = document.getElementById('menu-pont');
+    if (pont && typeof d.accueilPlugin === 'string' && d.accueilPlugin.startsWith('/plugins/')) {
+      const p = d.accueilPlugin.split('/')[2] || '';
+      pont.querySelector('.menu-libelle').textContent = p === 'pont' ? 'Le pont' : 'Accueil';
+      pont.title = p === 'pont' ? 'Revenir au pont, ton accueil' : 'Revenir à ton accueil';
+      pont.hidden = false;
+    }
     store.set('agent', nom);
     document.getElementById('menu-nom').textContent = nom || 'Mon AIOS';
     const logo = nav.querySelector('.logo'); if (logo) logo.textContent = initiale(nom);
