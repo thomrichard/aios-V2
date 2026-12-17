@@ -568,7 +568,7 @@ def ligne_processus(nom, e, liste, derniers):
 
 
 def page_outbox():
-    lignes = []  # le point du jour vit dans bureau/ : l'outbox ne montre que ce qui sort
+    lignes = []  # le point du jour vit dans systeme/bureau/ : l'outbox ne montre que ce qui sort
     for maj, chemin, e in livrables():
         lignes.append(f'<tr><td>{html.escape(maj)}</td><td>{html.escape(e.get("resume", ""))}</td>'
                       f'<td><a href="../{html.escape(chemin)}">{html.escape(chemin)}</a></td>'
@@ -748,9 +748,34 @@ def vues_en_trop(attendus):
             if n.endswith(".md") and os.path.join(VUES, n) not in attendus]
 
 
+def migrer_bureau():
+    """Le bureau n'est plus un dossier de la racine (2026-12-17) : ses fichiers de service (points du jour, questions,
+    points ouverts, commentaires) vivent dans systeme/bureau/. Ce qu'une mise à jour a laissé dans bureau/ y passe,
+    sans jamais écraser : un fichier déjà présent des deux côtés, et différent, reste où il est (le vérificateur le dit)."""
+    ancien, neuf = os.path.join(RACINE, "bureau"), os.path.join(RACINE, "systeme", "bureau")
+    if not os.path.isdir(ancien):
+        return
+    for dossier, sous, fichiers in os.walk(ancien, topdown=False):
+        for nom in fichiers:
+            source = os.path.join(dossier, nom)
+            cible = os.path.join(neuf, os.path.relpath(source, ancien))
+            os.makedirs(os.path.dirname(cible), exist_ok=True)
+            if not os.path.exists(cible):
+                os.replace(source, cible)
+            elif open(source, "rb").read() == open(cible, "rb").read():
+                os.remove(source)
+        try:
+            os.rmdir(dossier)
+        except OSError:
+            pass
+    if not os.path.isdir(ancien):
+        print("bureau/ déplacé dans systeme/bureau/")
+
+
 def main():
     verifier_seulement = "--check" in sys.argv
     if not verifier_seulement:
+        migrer_bureau()
         from score import calculer  # le score des vidéos s'écrit dans les en-têtes, avant les vues qui les lisent
         calculer()
     perimes = []

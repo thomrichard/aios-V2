@@ -67,11 +67,11 @@ Le « socle » est la partie commune à tous les AIOS : règles, scripts, skills
 
 ## Au quotidien : deux portes et un bureau
 
-Tu n'as que trois dossiers à connaître. Tout le reste est rangé pour l'IA.
+Tu n'as que deux dossiers à connaître, et une vue. Tout le reste est rangé pour l'IA.
 
 - **`inbox/`, la porte d'entrée.** Tu y déposes tout, en vrac : un fichier, une dictée, un lien, une note. Le fichier `inbox/capture.md` sert aux idées rapides : une par ligne.
-- **`outbox/`, la porte de sortie.** Ce qui doit partir, et une page (`outbox/index.html`) qui montre ce qui est prêt.
-- **`bureau/`, ce qui est en cours.** Ce que tu regardes aujourd'hui : le point du jour (`bureau/points/`), les questions qui attendent ta réponse (`bureau/questions.md`), les points ouverts (`bureau/points-ouverts.md`) et les commentaires laissés sur les fiches. Rien n'en sort ; les projets restent dans `projets/`.
+- **`outbox/`, la porte de sortie.** Tu y récupères les fichiers à joindre ou à envoyer : un PDF, une image, une page. Une fois validé, chacun rejoint sa fiche dans son domaine : `outbox/` ne garde que ce qui n'est pas encore utilisé.
+- **Le bureau, une vue.** Ce n'est pas un dossier : c'est l'écran Bureau de l'interface, ou ton agent quand tu lui demandes « qu'y a-t-il sur mon bureau ? ». Il montre tout ce qui n'est pas encore fini, tes projets en cours, les questions qui attendent ta réponse et le point du jour. Validée, une fiche le quitte ; elle, ne bouge pas. Ses fichiers de service vivent dans `systeme/bureau/`.
 
 Chaque nuit à 2 h, le rangement vide l'inbox, range chaque élément à sa place et pose le point du jour sur ton bureau.
 
@@ -89,8 +89,8 @@ flowchart LR
 
 Deux règles tiennent ces dossiers propres :
 
-- **L'outbox est une vitrine, pas un rangement.** Un livrable reste dans son domaine. Il apparaît dans la page de l'outbox grâce à son statut `a-valider`. *Exemple : une proposition commerciale à relire reste dans `domaines/clients/` ; tu la vois dans l'outbox tant qu'elle attend ta validation.*
-- **La nuit, aucune question.** Ce qui demande une réponse attend sur le bureau, dans `bureau/questions.md`. En début de session, l'agent te dit combien il y en a et propose d'y répondre.
+- **Une fiche naît à sa place et n'en bouge plus.** Un livrable reste dans son domaine ; il apparaît sur le bureau tant qu'il n'a pas son statut de fin. Seul le fichier à joindre (le PDF, l'image) t'attend dans `outbox/`, sous le nom de sa fiche, puis la rejoint quand tu valides. *Exemple : une proposition commerciale à relire vit dans `domaines/clients/proposition-x-26-12.md` ; son PDF attend dans `outbox/proposition-x-26-12.pdf`, et rejoint la fiche une fois envoyé.*
+- **La nuit, aucune question.** Ce qui demande une réponse attend sur le bureau, dans `systeme/bureau/questions.md`. En début de session, l'agent te dit combien il y en a et propose d'y répondre.
 
 ### Le chemin d'un élément, de l'inbox à sa place
 
@@ -110,7 +110,7 @@ flowchart TD
     B -- "image" --> I["rangée dans le dossier qui s'en sert,<br/>avec sa ligne dans _images.md"]
     F --> C["classer : choisit type, domaine,<br/>statut, résumé, projet"]
     C --> D{Sûr de lui ?}
-    D -- non --> Q["une question dans bureau/questions.md ;<br/>l'élément attend dans l'inbox"]
+    D -- non --> Q["une question dans systeme/bureau/questions.md ;<br/>l'élément attend dans l'inbox"]
     D -- oui --> R["ranger.py : déplace le fichier<br/>à la place que donne son en-tête"]
     R --> P[Sa place, pour toute sa vie]
     R -- "vidéo ou son" --> L["dossier des fichiers lourds,<br/>hors du dépôt ; la fiche garde son chemin"]

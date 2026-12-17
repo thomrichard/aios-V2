@@ -206,7 +206,7 @@ def essais_relecture(copie):
     # une erreur du vérificateur qui dure : le premier passage retient le jour où elle est apparue
     ecrire(copie, os.path.join("domaines", "essai-sans-ligne.png"), "image d'essai")
     code, sortie = script(copie, "points_ouverts.py")
-    ouverts = os.path.join(copie, "bureau", "points-ouverts.md")
+    ouverts = os.path.join(copie, "systeme", "bureau", "points-ouverts.md")
     with open(ouverts, encoding="utf-8") as f:
         premier = f.read()
     essai("points ouverts : le fichier s'écrit, sans alerte le premier jour",
@@ -224,6 +224,45 @@ def essais_relecture(copie):
     os.remove(os.path.join(copie, "domaines", "essai-sans-ligne.png"))
 
 
+def essais_portes(copie):
+    """Les deux portes et le bureau : un fichier validé quitte outbox/ pour rejoindre sa fiche, et un ancien bureau/ à
+    la racine passe dans systeme/bureau/ sans rien écraser."""
+    vieux = (datetime.date.today() - datetime.timedelta(days=10)).isoformat()
+    fiche = os.path.join("domaines", "operations", "essai-facture.md")
+    ecrire(copie, fiche, f"---\ntype: livrable\nresume: Une facture d'essai\nstatut: a-valider\ndomaine: operations\n"
+                         f"cree: {vieux}\nmaj: {vieux}\nfichier: outbox/essai-facture.pdf (revient ici après l'envoi)\n---\n# Facture\n")
+    ecrire(copie, os.path.join("outbox", "essai-facture.pdf"), "%PDF-1.4 essai")
+    code, sortie = script(copie, "valider.py", "--jours", "3")
+    with open(os.path.join(copie, fiche), encoding="utf-8") as f:
+        entete = f.read()
+    essai("outbox : le PDF validé quitte outbox/ et rejoint sa fiche",
+          code == 0 and not os.path.exists(os.path.join(copie, "outbox", "essai-facture.pdf"))
+          and os.path.exists(os.path.join(copie, "domaines", "operations", "essai-facture.pdf")), sortie)
+    essai("outbox : le champ fichier suit le déplacement", "fichier: domaines/operations/essai-facture.pdf\n" in entete, entete[:300])
+    # une fiche validée avant la règle : --ramener range son fichier resté dans outbox/
+    ecrire(copie, fiche, entete.replace("fichier: domaines/operations/essai-facture.pdf", "fichier: outbox/essai-facture.pdf"))
+    os.replace(os.path.join(copie, "domaines", "operations", "essai-facture.pdf"), os.path.join(copie, "outbox", "essai-facture.pdf"))
+    code, sortie = script(copie, "valider.py", "--ramener")
+    essai("outbox : --ramener range le fichier d'une fiche déjà validée",
+          code == 0 and os.path.exists(os.path.join(copie, "domaines", "operations", "essai-facture.pdf")), sortie)
+    os.remove(os.path.join(copie, fiche))
+    os.remove(os.path.join(copie, "domaines", "operations", "essai-facture.pdf"))
+
+    # un AIOS d'avant : son bureau/ à la racine passe dans systeme/bureau/, sans écraser ce qui y est déjà
+    ecrire(copie, os.path.join("bureau", "points", "2000-01-01.md"), "# Point d'essai\n")
+    ecrire(copie, os.path.join("bureau", "questions.md"), "# Questions d'essai, différentes\n")
+    code, sortie = script(copie, "index.py")
+    essai("bureau : index.py déplace un point du jour resté à la racine",
+          os.path.exists(os.path.join(copie, "systeme", "bureau", "points", "2000-01-01.md"))
+          and not os.path.exists(os.path.join(copie, "bureau", "points", "2000-01-01.md")), sortie)
+    essai("bureau : un fichier présent des deux côtés n'est pas écrasé",
+          os.path.exists(os.path.join(copie, "bureau", "questions.md")), sortie)
+    _, alerte = script(copie, "verifier.py")
+    essai("bureau : le vérificateur signale ce qui reste à la racine", "bureau/ existe encore" in alerte, alerte)
+    shutil.rmtree(os.path.join(copie, "bureau"))
+    os.remove(os.path.join(copie, "systeme", "bureau", "points", "2000-01-01.md"))
+
+
 def main():
     base = tempfile.mkdtemp(prefix="aios-essais-")
     try:
@@ -233,6 +272,7 @@ def main():
         essais_journal(copie)
         essais_alerte(copie, base)
         essais_relecture(copie)
+        essais_portes(copie)
     finally:
         if "--garder" in sys.argv[1:]:
             print(f"Copie gardée : {base}")

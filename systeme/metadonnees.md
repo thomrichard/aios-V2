@@ -31,7 +31,7 @@ Obligatoire pour : `tous`, `tous sauf <types>`, une liste de types, ou `aucun`.
 | liens | Les fichiers liés | liste | aucun |
 | themes | Les sujets qu'il traite, pour le découper par thème dans le Disque | liste | aucun |
 | source | D'où vient une capture (veille, e-mail, lien) | texte | aucun |
-| fichier | La vidéo ou le son que la fiche décrit, dans le dossier des fichiers lourds (écrit par `ranger.py`) | liste | aucun |
+| fichier | La vidéo ou le son que la fiche décrit, dans le dossier des fichiers lourds (écrit par `ranger.py`) ; ou le fichier à joindre qui attend dans `outbox/` (`outbox/<nom>`), qui la rejoint une fois validé (le champ suit) | liste | aucun |
 | echeance | La date de fin visée | date | aucun |
 | prochaine_etape | Ce qui fait avancer, ou ce qui débloque | texte | projet |
 | declencheur | Ce qui lance le process | texte | processus |

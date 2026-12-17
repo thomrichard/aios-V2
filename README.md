@@ -16,15 +16,18 @@ L'agent fait tout : il récupère le socle, dépose ton profil dans `inbox/` et 
 ### Pour l'agent qui installe
 
 1. Clone le socle dans le dossier choisi par l'utilisateur (par défaut `~/aios`).
-2. Renomme le distant `origin` en `socle` : on ne pousse jamais dans le socle, et `git pull socle main` récupérera plus tard ses mises à jour.
+2. Renomme le distant `origin` en `socle` : on ne pousse jamais dans le socle, et `git pull socle main` récupérera plus tard ses mises à jour. Puis `git config merge.directoryRenames true` : un dossier que le socle déplace emmène tes fichiers avec lui.
 3. Copie le profil de l'utilisateur dans `inbox/`, s'il en a donné un.
 4. Lis `skills/installation/SKILL.md` et suis-le.
 
 ## Ce que tu touches
 
+Deux dossiers, deux portes :
+
 - `inbox/` : tu y déposes tout (fichiers, liens, notes, dictées). Elle est vidée chaque nuit à 2 h : chaque élément reçoit ses métadonnées et se range tout seul.
-- `bureau/` : tu y lis ce qui t'attend aujourd'hui : le point du jour (`bureau/points/`), les questions qui attendent ta réponse (`bureau/questions.md`) et les points ouverts (`bureau/points-ouverts.md`).
-- `outbox/` : ce qui doit partir, et la page `outbox/index.html`, qui montre tes livrables, tes process et tes skills.
+- `outbox/` : tu y récupères les fichiers à joindre ou à envoyer (un PDF, une image, une page). Une fois validé, chacun rejoint sa fiche dans son domaine : `outbox/` ne garde que ce qui n'est pas encore utilisé.
+
+Et une vue, le bureau : l'écran Bureau de l'interface, ou ton agent quand tu lui demandes « qu'y a-t-il sur mon bureau ? ». Il montre ce qui n'est pas encore fini (`en-cours` comme `a-valider`), tes projets en cours, les questions qui attendent ta réponse et le point du jour. Ses fichiers de service vivent dans `systeme/bureau/`.
 
 Le reste est rangé pour l'IA. Tu n'as jamais besoin de l'ouvrir.
 
@@ -44,7 +47,7 @@ Le socle garde le cœur. Le reste se branche au choix : chaque plugin vit dans s
 - `okr` ([aios-plugin-okr](https://github.com/thomrichard/aios-plugin-okr)) : tes trois cibles de l'année, sous les yeux de l'agent, et tes OKR du trimestre, avec la skill `okr-grill`.
 - `pont` ([aios-plugin-pont](https://github.com/thomrichard/aios-plugin-pont)) : la navigation de SM4RT autour d'un cockpit 3D, qui peut devenir ton accueil.
 
-Pour récupérer les mises à jour du socle : `git pull socle main`, puis `python3 systeme/scripts/plugins.py maj` (il retélécharge les plugins branchés dont la version a avancé), puis `index.py` et `verifier.py`.
+Pour récupérer les mises à jour du socle : `git -c merge.directoryRenames=true pull socle main` (un dossier que le socle déplace emmène tes fichiers avec lui), puis `python3 systeme/scripts/plugins.py maj` (il retélécharge les plugins branchés dont la version a avancé), puis `index.py` et `verifier.py`.
 
 ## Comment l'IA s'y retrouve
 

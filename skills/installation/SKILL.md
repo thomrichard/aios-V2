@@ -11,7 +11,7 @@ metadata:
 2. Vérifie les liens `.claude/skills` et `.agents/skills` : ce doivent être des dossiers. S'ils manquent, ou si ce sont de simples fichiers texte (Git les dépose ainsi sous Windows), lance `sh systeme/scripts/liens.sh`.
    Sous Windows, `python3` s'appelle souvent `python` ou `py` : prends celui qui répond, pour tous les scripts.
 3. Si `.env` manque, copie `.env.example` en `.env`.
-4. Si le distant `origin` est encore le socle (l'adresse du `README.md`), renomme-le `socle` : on ne pousse jamais dans le socle.
+4. Si le distant `origin` est encore le socle (l'adresse du `README.md`), renomme-le `socle` : on ne pousse jamais dans le socle. Puis `git config merge.directoryRenames true` : un dossier que le socle déplace emmène les fichiers de l'utilisateur.
 5. Le profil : celui que l'utilisateur t'a donné (un chemin, une pièce jointe), que tu copies dans `inbox/` ; sinon un fichier de `inbox/` dont l'en-tête dit `type: profil` (gabarit : `references/profil.md`).
 
 ## Avec un profil

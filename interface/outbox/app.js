@@ -2,7 +2,8 @@
    What waits for your validation, at this very moment: every file whose header says statut: a-valider (the report of
    a /bilan, a deliverable, a meeting report), newest first. No content: its title, what it is, since when, and how to
    reach it. « Montrer dans le Finder » selects the file itself (the PDF, the picture, the video a fiche describes);
-   « Valider » gives it its type's end status through /local/outbox/valider: nothing moves. */
+   « Valider » gives it its type's end status through /local/outbox/valider; the fiche stays where it is, and the file it
+   made wait in outbox/ (fichier: outbox/<nom>) joins it. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -86,7 +87,7 @@
       <span class="gestes">
         <button type="button" class="btn petit" data-act="finder"${finder ? '' : ' disabled'} title="${esc(c ? 'Montre ' + c.nom + ' dans le Finder' : 'Montre la fiche dans le Finder')}">Montrer dans le Finder</button>
         <button type="button" class="btn petit discret" data-act="ouvrir" title="Lire la fiche dans Fichiers">Ouvrir</button>
-        <button type="button" class="valider" data-act="valider" title="La passer à « clos » : elle sort de l’outbox et reste où elle est">✓ Valider</button>
+        <button type="button" class="valider" data-act="valider" title="La passer à « clos » : elle sort de l’outbox et reste où elle est ; son fichier d’outbox/ la rejoint">✓ Valider</button>
       </span>
     </li>`;
   }
@@ -102,7 +103,10 @@
     const faits = new Set(r.chemins || []);
     S.d.entrees = S.d.entrees.filter(e => !faits.has(e.p));
     dessine();
-    toast(faits.size > 1 ? faits.size + ' fichiers validés' : faits.size ? 'Validé : ' + [...faits][0].split('/').pop() : 'Déjà validé ailleurs');
+    const n = (r.ramenes || []).length;
+    toast((faits.size > 1 ? faits.size + ' fichiers validés' : faits.size ? 'Validé : ' + [...faits][0].split('/').pop() : 'Déjà validé ailleurs')
+      + (n ? ' ; ' + (n > 1 ? n + ' fichiers ont rejoint leur fiche' : 'son fichier a rejoint sa fiche') : ''));
+    if ((r.restes || []).length) toast(r.restes[0], 'mal');
     frais = 0; rafraichit();
   }
   $('liste').addEventListener('click', async ev => {
@@ -117,7 +121,7 @@
     }
   });
   $('tout').onclick = () => valide(S.d.entrees.map(e => e.p));
-  $('questions').onclick = () => ouvrirFichier('bureau/questions.md');
+  $('questions').onclick = () => ouvrirFichier('systeme/bureau/questions.md');
 
   /* ---------------------------- appearance, keys, refresh ---------------------------- */
   function marqueApparence() {

@@ -1,7 +1,7 @@
 /* SM4RT Bureau: the home page (/bureau/, and / with "accueil": "bureau" in os-config.json), the one screen of what waits
    for you and of what was done. Read from three routes, in this order on the page:
    1. « À toi de jouer » (/local/outbox and /local/bureau): the fiches of the Outbox themselves, the oldest first, each with
-      « Valider », which does what the Outbox page does (POST /local/outbox/valider: its type's end status, nothing moves);
+      « Valider », which does what the Outbox page does (POST /local/outbox/valider: its type's end status; the file it made wait in outbox/ joins it);
       then the questions of the tidying, the comments left on fiches, and the routines whose last line says something
       waits for an answer (/local/fil). The Outbox page stays, for the whole list.
    2. The work under way (/local/bureau): the projects with their next step, and the fiches not validated yet (touched in
@@ -109,7 +109,7 @@
     plus.hidden = reste <= 0;
     if (reste > 0) plus.innerHTML = `<a href="/outbox/">Et ${pluriel(reste, 'autre fichier', 'autres fichiers')} à valider, dans l’Outbox →</a>`;
     const l = [];
-    if (q) l.push(appel(q, q > 1 ? 'questions du rangement attendent ta réponse' : 'question du rangement attend ta réponse', '', 'data-chemin="bureau/questions.md"'));
+    if (q) l.push(appel(q, q > 1 ? 'questions du rangement attendent ta réponse' : 'question du rangement attend ta réponse', '', 'data-chemin="systeme/bureau/questions.md"'));
     if (c.length) l.push(appel(c.length, c.length > 1 ? 'commentaires laissés sur tes fiches' : 'commentaire laissé sur une fiche', c.length === 1 && c[0].fiche ? c[0].fiche.split('/').pop().replace(/\.md$/, '') : '',
       `data-lien="/fichiers/${c.length === 1 && c[0].fiche ? '?f=' + esc(encodeURIComponent(c[0].fiche)) : ''}"`));
     for (const r of routines) l.push(appel(r.n, r.texte, r.detail, 'data-lien="/routines/"'));
@@ -130,7 +130,8 @@
     occupe = false;
     if (r.error) { toast(r.error, 'mal'); b.disabled = false; b.textContent = '✓ Valider'; return; }
     const fait = (r.chemins || []).includes(p);
-    toast(fait ? 'Validé : ' + (li.querySelector('.carte-titre') || {}).textContent : 'Déjà validé ailleurs');
+    toast(fait ? 'Validé : ' + (li.querySelector('.carte-titre') || {}).textContent + ((r.ramenes || []).length ? ' ; son fichier a rejoint sa fiche' : '') : 'Déjà validé ailleurs');
+    if ((r.restes || []).length) toast(r.restes[0], 'mal');
     li.classList.add('part');
     setTimeout(() => charge().then(chargeFil), 320);
   });
@@ -262,7 +263,7 @@
     $('avis').textContent = !p ? 'Pas encore écrit' : p.date !== d.aujourdhui ? 'Pas encore de point aujourd’hui : celui du ' + jour(p.date) : 'Écrit cette nuit';
     $('point-ouvrir').hidden = !p; $('point-ouvrir').onclick = () => ouvrir(p && p.chemin);
     if (p) rendu($('point-corps'), p.texte, p.chemin);
-    else $('point-corps').innerHTML = '<p class="vide">Pas encore de point du jour. Le rangement l’écrit chaque nuit dans <code>bureau/points/</code>.</p>';
+    else $('point-corps').innerHTML = '<p class="vide">Pas encore de point du jour. Le rangement l’écrit chaque nuit dans <code>systeme/bureau/points/</code>.</p>';
     const po = d.pointsOuverts || {};
     $('ouverts-aide').textContent = po.projets ? pluriel(po.projets, 'projet actif', 'projets actifs') : 'Aucun';
     $('ouverts-ouvrir').hidden = !po.texte; $('ouverts-ouvrir').onclick = () => ouvrir(po.chemin);

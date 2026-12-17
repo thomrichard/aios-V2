@@ -12,7 +12,7 @@
      /projets/               the project page alone (also the Second Brain's Projets tab)
      /competences/           the skills page alone (also the Second Brain's Skills tab)
      /connecteurs/           the connectors page alone (also the Second Brain's Connecteurs tab)
-     /bureau/                the Bureau, the home page by default ("accueil": "bureau"): the point du jour, the questions, the open points
+     /bureau/                the Bureau, the home page by default ("accueil": "bureau"), the view of the desk (its files: systeme/bureau/)
      /outbox/                the outbox page alone (also the Second Brain's Outbox tab)
      /videos/                the videos page alone (also the Second Brain's Vidéos tab)
      /jarvis/                the assistant page alone (also the Second Brain's Jarvis tab)
@@ -30,7 +30,7 @@
      /local/files            every file of the workspace with its header (GET)
      /local/files/read /local/files/raw /local/files/search   one file's text, an image, a search in the text (GET)
      /local/files/save       saves one file, then runs systeme/scripts/index.py (POST, local pages only)
-     /local/commentaires     the comments left on files, in bureau/commentaires.json (GET; POST adds, edits, removes)
+     /local/commentaires     the comments left on files, in systeme/bureau/commentaires.json (GET; POST adds, edits, removes)
      /local/assets           every image, font and PDF, with its line from _images.md (GET, the Bibliothèque tab)
    Project page (the Projets tab, GET; edits go through /local/files/save)
      /local/projets          every project with its header and progress
@@ -83,6 +83,9 @@ let CFG = {};
 try { CFG = JSON.parse(fs.readFileSync(path.join(KIT, 'os-config.json'), 'utf8')); }
 catch (e) { console.error('os-config.json manque ou n’est pas un JSON valide : réglages par défaut utilisés (' + e.message + ')'); }
 const PORT = Number(process.env.PORT) || Number(CFG.port) || 50000;
+/* AIOS: the desk is a view, not a folder (2026-12-17): its service files (the point du jour, the questions of the
+   tidying, the open points, the comments on fiches) live in systeme/bureau/. */
+const BUREAU_REL = 'systeme/bureau';
 /* AIOS: the shell's home page: "orbite" (the 3D view of the indexes) or "kit" (the kit's homepage, os.html). "accueil": "bureau"
    (the default) opens the Bureau at / (bureau/, below), and the shell stays on /index.html with the 3D view. */
 const ACCUEIL = CFG.accueil === 'kit' ? 'kit' : 'orbite';
@@ -762,13 +765,13 @@ function serveRaw(req, res, rel) {
 }
 
 /* ---- comments on a file (the Fichiers tab) ----
-   AIOS: the comments left on a file live in one waiting file, bureau/commentaires.json, never in the file itself.
+   AIOS: the comments left on a file live in one waiting file, systeme/bureau/commentaires.json, never in the file itself.
    It keeps only living comments: one that is dealt with (by the agent after « Envoyer à l’agent », or « Résoudre ») leaves
    it, with no archive. A comment keeps the passage it is about (citation) with a little text before and after
    (avant, apres), so the page finds it again after the text changes; without a passage it is about the whole file.
    A write checks the file as the editor does (in the workspace, not hidden, not a secret, not generated) and never
    overwrites a waiting file that does not read as JSON: the agent may edit it by hand. */
-const NOTES_REL = 'bureau/commentaires.json', NOTES_MAX = 2000, NOTE_ID = /^c-[a-z0-9]{4,16}$/;
+const NOTES_REL = BUREAU_REL + '/commentaires.json', NOTES_MAX = 2000, NOTE_ID = /^c-[a-z0-9]{4,16}$/;
 const NOTE_KEYS = ['id', 'fiche', 'cree', 'citation', 'avant', 'apres', 'pos', 'ligne', 'texte', 'calibrer', 'envoye', 'maj'];
 const NOTES_NOTE = 'Les commentaires vivants laissés dans l’onglet Fichiers. Un commentaire traité sort de ce fichier (par son id), sans archive. Écrit par interface/server.js (/local/commentaires).';
 const noteClip = (s, n) => String(s ?? '').replace(/\r\n?/g, '\n').slice(0, n);
@@ -1506,9 +1509,10 @@ async function jarvisDemande(q) {
    statut: a-valider (a deliverable that has to go out), and nothing else. A file with a source: field was made by a
    routine from outside (a capture): the point du jour cites it, the Outbox does not (2026-11-14). A fiche that describes
    a file without a header (a PDF, a picture, a video) leads to that file: the one beside it with the same name, or the
-   one its fichier: field names in the heavy files folder. « Valider » gives the file the end status of its type
-   (clos, as systeme/metadonnees.md says) and maj: today (POST /local/outbox/valider): nothing moves.
-   systeme/scripts/valider.py does the same by itself, for what has waited more than a few days. */
+   one its fichier: field names (outbox/<nom>, or in the heavy files folder). « Valider » gives the file the end status of
+   its type (clos, as systeme/metadonnees.md says) and maj: today (POST /local/outbox/valider); the fiche does not move,
+   and the file it made wait in outbox/ joins it in its folder, its fichier: field following (2026-12-17): outbox/ keeps
+   only what is not used yet. systeme/scripts/valider.py does the same by itself, for what has waited a few days. */
 const OUTBOX_HORS = ['archives/', 'systeme/', 'skills/', 'interface/'];
 const OUTBOX_SORTES = [['pdf', /\.pdf$/i], ['image', /\.(png|jpe?g|gif|webp|svg|avif|heic|bmp)$/i], ['video', /\.(mp4|mov|m4v|webm|mkv|avi)$/i], ['son', /\.(mp3|m4a|wav|aac|ogg|flac)$/i],
   ['page', /\.html?$/i], ['tableur', /\.(xlsx?|csv|tsv|numbers)$/i], ['document', /\.(docx?|odt|pages|pptx?|key)$/i]];
@@ -1543,15 +1547,15 @@ function finsParType(root) {
   return fins;
 }
 function countQuestions(root) {
-  return readText(path.join(root, 'bureau', 'questions.md')).split(/\r?\n/).filter(l => /^\s*[-*]\s+\S/.test(l)).length;
+  return readText(path.join(root, ...BUREAU_REL.split('/'), 'questions.md')).split(/\r?\n/).filter(l => /^\s*[-*]\s+\S/.test(l)).length;
 }
 
-/* AIOS: the Bureau (bureau/, /local/bureau), the home page: what is on the desk this morning. The latest point du jour
-   (bureau/points/, written each night by the tidying), the open points of bureau/points-ouverts.md without the paused
+/* AIOS: the Bureau (/local/bureau), the home page, the view of the desk: what is on it this morning. The latest point du jour
+   (systeme/bureau/points/, written each night by the tidying), the open points of systeme/bureau/points-ouverts.md without the paused
    projects (they wait for the weekly review), the questions of the tidying, the comments left on fiches, how many
    files wait in the Outbox, the projects under way, and the fiches not validated yet (what is done is put away: it
    is not on the desk). Read only: nothing here writes. */
-const BUREAU_HORS = ['archives/', 'systeme/', 'skills/', 'interface/', 'bureau/', 'journal/', 'memory/', 'projets/', 'vues/', 'outbox/', 'plugins/', 'inbox/'];
+const BUREAU_HORS = ['archives/', 'systeme/', 'skills/', 'interface/', 'journal/', 'memory/', 'projets/', 'vues/', 'outbox/', 'plugins/', 'inbox/'];
 /* the types that live on (a view kept up to date, a knowledge, a project shown on its own) or close themselves (a bilan) */
 const BUREAU_TYPES_HORS = new Set(['projet', 'processus', 'tableau', 'concept', 'entretien', 'cloture', 'point', 'okr', 'idee', 'routeur']);
 function bureauDuJour() {
@@ -1560,10 +1564,10 @@ function bureauDuJour() {
   const corps = t => t.replace(/^---[ \t]*\n[\s\S]*?\n---[ \t]*(?:\n|$)/, '');
   let point = null;
   try {
-    const noms = fs.readdirSync(path.join(root, 'bureau', 'points')).filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n)).sort(), n = noms[noms.length - 1];
-    if (n) point = { date: n.slice(0, 10), chemin: 'bureau/points/' + n, texte: corps(readText(path.join(root, 'bureau', 'points', n))) };
+    const noms = fs.readdirSync(path.join(root, ...BUREAU_REL.split('/'), 'points')).filter(n => /^\d{4}-\d{2}-\d{2}\.md$/.test(n)).sort(), n = noms[noms.length - 1];
+    if (n) point = { date: n.slice(0, 10), chemin: BUREAU_REL + '/points/' + n, texte: corps(readText(path.join(root, ...BUREAU_REL.split('/'), 'points', n))) };
   } catch (_) { }
-  const parties = corps(readText(path.join(root, 'bureau', 'points-ouverts.md'))).split(/^(?=## )/m).filter(p => p.startsWith('## ') && !/pause/i.test(p.split('\n')[0]));
+  const parties = corps(readText(path.join(root, ...BUREAU_REL.split('/'), 'points-ouverts.md'))).split(/^(?=## )/m).filter(p => p.startsWith('## ') && !/pause/i.test(p.split('\n')[0]));
   const actifs = parties.find(p => /actifs/i.test(p.split('\n')[0])) || '';
   let commentaires = []; try { commentaires = readNotes(); } catch (_) { }
   let outbox = 0; try { outbox = listOutbox().entrees.length; } catch (_) { }
@@ -1593,7 +1597,7 @@ function bureauDuJour() {
     }).sort((a, b) => b.maj.localeCompare(a.maj) || b.m - a.m);
   } catch (_) { }
   return { aujourdhui: dayKey(new Date()), point,
-    pointsOuverts: { chemin: 'bureau/points-ouverts.md', texte: parties.join('\n').trim(), projets: (actifs.match(/^### /gm) || []).length },
+    pointsOuverts: { chemin: BUREAU_REL + '/points-ouverts.md', texte: parties.join('\n').trim(), projets: (actifs.match(/^### /gm) || []).length },
     questions: countQuestions(root), commentaires: commentaires.map(c => ({ fiche: c.fiche || '' })), outbox, projets, enPause, enCours };
 }
 
@@ -1644,12 +1648,23 @@ function projectOfFile(idx, rel, header) {
   return idx.byPath.get(rel) || idx.cites.get(rel) || (idx.dirs.find(d => rel.startsWith(d.prefix)) || {}).slug || '';
 }
 
-/* the file a fiche describes: the one beside it with its name, else the one its fichier: field names (in FICHIERS_LOURDS) */
+/* the file a fiche makes wait in outbox/: its fichier: field says outbox/<nom> (« outbox/x.pdf (revient ici après l'envoi) ») */
+function fichierOutbox(valeur) {
+  for (let v of String(valeur || '').replace(/^\[|\]$/g, '').split(',')) {
+    v = v.trim().replace(/\s*\(.*$/, '').replace(/^["']|["']$/g, '');
+    if (/^outbox\/[^/]+$/.test(v)) return v;
+  }
+  return null;
+}
+/* the file a fiche describes: the one beside it with its name, else the one its fichier: field names, in the workspace
+   (a file to attach, waiting in outbox/) or in FICHIERS_LOURDS (a video, a sound) */
 function ficheCible(f, voisins, lourds) {
   const h = f.h || {}, base = path.posix.basename(f.p).replace(/\.md$/i, '');
   const voisin = (voisins.get(path.posix.dirname(f.p)) || []).find(x => x.k !== 'md' && path.posix.basename(x.p).replace(/\.[^.]+$/, '') === base);
   if (voisin) return { chemin: voisin.p, nom: path.posix.basename(voisin.p), taille: voisin.s };
   if (!h.fichier) return null;
+  const ob = fichierOutbox(h.fichier), x = ob && (voisins.get('outbox') || []).find(v => v.p === ob);
+  if (x) return { chemin: x.p, nom: path.posix.basename(x.p), taille: x.s, outbox: true };
   const nom = String(h.fichier).split(',')[0].trim(), abs = lourds ? path.resolve(lourds, nom) : null;
   let st = null; if (abs && abs.startsWith(lourds + path.sep)) try { st = fs.statSync(abs); } catch (_) { }
   return { lourd: true, nom: path.basename(nom), abs: st ? abs : undefined, taille: st ? st.size : 0, absent: !st, sansDossier: !lourds };
@@ -1684,7 +1699,7 @@ function listOutbox() {
    - Beside it: the health of the AIOS (passages of the last 24 h, the next routine, the last backup, files not
      committed, the checker's alerts) and the routines whose last line says something waits for an answer (« 3 brouillons
      attendent ta réponse »), which the Bureau shows with what waits for you. */
-const FIL_HORS = ['journal/', 'systeme/', 'skills/', 'interface/', 'memory/', 'bureau/', 'vues/', 'outbox/', 'archives/', 'plugins/', 'processus/', 'projets/'];
+const FIL_HORS = ['journal/', 'systeme/', 'skills/', 'interface/', 'memory/', 'vues/', 'outbox/', 'archives/', 'plugins/', 'processus/', 'projets/'];
 const FIL_MUETTES = /^(sauvegarde|synchro|envoi-serveur|jeton|usage-de-l-interface|alerte-des-routines|points-ouverts)/;
 const FIL_RIEN = /^(→\s*)?(0 fichier|rien\b|déjà à jour|aucun|pas de |nothing|no change|fait\s+\S+\.m?js)|:\s*pas de |rien à (faire|juger)/i;
 
@@ -1845,10 +1860,11 @@ async function listFil(heures) {
     sessionsLues: FIL_SESSIONS.fin > 0 };
 }
 
-/* « Valider »: the header's statut becomes its type's end status, and maj today; the file is written beside, then put in place */
+/* « Valider »: the header's statut becomes its type's end status, and maj today; the file it made wait in outbox/ joins it;
+   the fiche is written beside, then put in place */
 async function validerOutbox({ chemins }) {
   if (!Array.isArray(chemins) || !chemins.length || chemins.length > 200) throw httpError(400, 'Aucun fichier à valider');
-  const faits = [], today = dayKey(new Date());
+  const faits = [], ramenes = [], restes = [], today = dayKey(new Date());
   for (const c of new Set(chemins)) {
     const t = editorTarget(c);
     if (kindOf(t.rel) !== 'md' || generatedFile(t.rel)) throw httpError(400, 'Seule une fiche Markdown se valide ici');
@@ -1862,13 +1878,25 @@ async function validerOutbox({ chemins }) {
       L.splice(fin, 0, champ + ': ' + valeur + eol(L[0])); fin++;
     };
     pose('statut', finDe(t.root, h.type || '')); pose('maj', today);
+    /* the file waiting in outbox/ joins its fiche, unless a file of that name is already there */
+    const ob = fichierOutbox(h.fichier);
+    if (ob) {
+      const src = path.join(t.root, ...ob.split('/')), dst = path.join(path.dirname(t.abs), path.posix.basename(ob));
+      const dstRel = path.posix.join(path.posix.dirname(t.rel), path.posix.basename(ob));
+      if (fs.existsSync(src) && !fs.existsSync(dst)) {
+        fs.renameSync(src, dst);
+        const i = L.findIndex((l, k) => k > 0 && k < fin && /^fichier:/.test(l));
+        if (i > 0) L[i] = ('fichier: ' + L[i].slice(8).replace(/\r$/, '').trim().replace(ob, dstRel).replace(/\s*\([^)]*\)/g, '')).trim() + eol(L[i]);
+        ramenes.push({ de: ob, vers: dstRel });
+      } else if (fs.existsSync(src)) restes.push(ob + ' reste dans outbox/ : ' + dstRel + ' existe déjà');
+    }
     const tmp = path.join(path.dirname(t.abs), '.' + path.basename(t.abs) + '.' + process.pid + '.tmp');
     fs.writeFileSync(tmp, L.join('\n'), { mode: t.st.mode & 0o777 });
     try { fs.renameSync(tmp, t.abs); } catch (e) { try { fs.unlinkSync(tmp); } catch (_) { } throw e; }
     faits.push(t.rel);
   }
   const root = workspaceRoot(), index = faits.length && root ? await runIndex(root) : { ran: false };
-  return { ok: true, chemins: faits, index };
+  return { ok: true, chemins: faits, ramenes, restes, index };
 }
 
 /* ---------------------------- VIDEOS: the videos page (videos/) ----------------------------
@@ -2337,7 +2365,7 @@ function reglerRoutine({ cle, cron, etat, plafond, niveau }) {
    AGENTS.md, the domains of systeme/metadonnees.md and the top folders that keep an _index.md, with the skills and the
    connectors further out; then every sub-folder that holds fiches. The server counts the whole tree; the page draws.
    The Disque reads the same rules (ORBITE_HORS, the colours, orbiteFil). */
-const ORBITE_HORS = new Set(['archives', 'vues', 'systeme', 'interface', 'outbox', 'bureau', 'skills', 'routers', 'domaines']);
+const ORBITE_HORS = new Set(['archives', 'vues', 'systeme', 'interface', 'outbox', 'skills', 'routers', 'domaines']);
 const ORBITE_COULEURS = ['#2EE6C9', '#B69CFF', '#FBBF24', '#F472B6', '#4DA8FF', '#4ADE80', '#FF7A45', '#67E8F9'];
 /* ORBITE_LISTE: the most files the Disque lists in one index */
 const ORBITE_NEUTRE = '#9DB0AC', ORBITE_LISTE = 2000;

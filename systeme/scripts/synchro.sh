@@ -29,7 +29,8 @@ fusionner() {
   for tour in 1 2 3; do
     git add -A
     if ! git diff --cached --quiet; then git commit -q --no-verify -m "$message"; fi
-    if git merge -q --no-edit "$DEPOT/$BRANCHE" >/dev/null 2>&1; then return 0; fi
+    # un dossier renommé d'un côté emmène les fichiers que l'autre côté y a ajoutés (bureau/ → systeme/bureau/)
+    if git -c merge.directoryRenames=true merge -q --no-edit "$DEPOT/$BRANCHE" >/dev/null 2>&1; then return 0; fi
     # Une fusion commencée puis arrêtée : un vrai conflit, pas une écriture en cours.
     if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
       echo "en conflit : $(git diff --name-only --diff-filter=U | head -10 | tr '\n' ' ')"

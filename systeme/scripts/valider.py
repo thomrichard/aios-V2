@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Valide seul ce qui attend dans l'Outbox depuis trop longtemps : chaque fichier en statut a-valider dont la
 dernière retouche (champ maj, sinon cree) a plus de N jours (3 par défaut) prend le statut de fin de son type
-(clos, d'après systeme/metadonnees.md), et maj prend la date du jour. Le fichier ne bouge pas.
+(clos, d'après systeme/metadonnees.md), et maj prend la date du jour. La fiche ne bouge pas ; le fichier qu'elle
+faisait attendre dans outbox/ (champ fichier: outbox/<nom>, un PDF ou une image à joindre) la rejoint dans son
+dossier, et le champ fichier: suit. outbox/ ne garde que ce qui n'est pas encore utilisé.
 
 Validé par la nuit ne veut pas dire lu : la trace dans outbox/ranges.md porte « nuit, non lu », et la ligne de
 journal/log.md dit combien sont passés sans lecture ; le point du jour la reprend. Sans IA : c'est une routine
@@ -10,10 +12,13 @@ directe (systeme/routines.md).
   python3 systeme/scripts/valider.py            valide ce qui attend depuis plus de 3 jours
   python3 systeme/scripts/valider.py --jours 7  depuis plus de 7 jours
   python3 systeme/scripts/valider.py --essai    dit ce qu'il validerait, sans rien écrire
+  python3 systeme/scripts/valider.py --ramener  ramène à côté de sa fiche chaque fichier d'outbox/ dont la fiche
+                                                a déjà son statut de fin (validée avant cette règle, ou à la main)
 """
 import argparse
 import datetime
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -75,11 +80,61 @@ def poser(chemin, champs):
     os.replace(temporaire, chemin)
 
 
+def fichier_outbox(e):
+    """Le fichier que la fiche fait attendre dans outbox/ : sa valeur dans le champ fichier: (outbox/<nom>), ou None."""
+    for v in str(e.get("fichier", "")).split(","):
+        v = re.sub(r"\s*\(.*$", "", v.strip())  # « outbox/x.pdf (revient ici après l'envoi) »
+        if v.startswith("outbox/") and v.count("/") == 1 and len(v) > 7:
+            return v
+    return None
+
+
+def ramener(rel, e, essai=False):
+    """Le fichier d'outbox/ de la fiche rel rejoint le dossier de la fiche, et son champ fichier: suit.
+    Renvoie (ancien, nouveau), None s'il n'y a rien à ramener, ou un message si le nom est déjà pris à côté."""
+    ancien = fichier_outbox(e)
+    if not ancien or not os.path.isfile(os.path.join(RACINE, ancien)):
+        return None
+    nouveau = os.path.dirname(rel) + "/" + os.path.basename(ancien) if os.path.dirname(rel) else os.path.basename(ancien)
+    if os.path.exists(os.path.join(RACINE, nouveau)):
+        return f"{ancien} reste dans outbox/ : {nouveau} existe déjà"
+    if not essai:
+        os.replace(os.path.join(RACINE, ancien), os.path.join(RACINE, nouveau))
+        brut = str(e.get("fichier", ""))
+        valeur = re.sub(r"\s*\([^)]*\)", "", brut.replace(ancien, nouveau)).strip()
+        poser(os.path.join(RACINE, rel), {"fichier": valeur if "," not in valeur else f"[{valeur}]"})
+    return ancien, nouveau
+
+
+def tout_ramener(essai=False):
+    """Les fiches à leur statut de fin dont le fichier attend encore dans outbox/."""
+    regles, faits = types_regles(), []
+    for dossier, sous, fichiers in os.walk(RACINE):
+        sous[:] = sorted(s for s in sous if not s.startswith(".") and s not in SAUTES)
+        for nom in sorted(fichiers):
+            rel = os.path.relpath(os.path.join(dossier, nom), RACINE).replace(os.sep, "/")
+            if not nom.endswith(".md") or rel.startswith(HORS + ("outbox/",)):
+                continue
+            e = lire_entete(os.path.join(RACINE, rel))
+            if not fichier_outbox(e) or e.get("statut") not in (regles.get(e.get("type", ""), ([], []))[1] or ["clos"]):
+                continue
+            r = ramener(rel, e, essai)
+            if r:
+                faits.append(r)
+    for r in faits:
+        print("  " + (r if isinstance(r, str) else f"{r[0]} → {r[1]}"))
+    print(f"{len(faits)} fichier(s) " + ("à ramener" if essai else "traité(s)") + " depuis outbox/.")
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description="Valide seul ce qui attend dans l'Outbox depuis plus de N jours.")
     p.add_argument("--jours", type=int, default=3)
     p.add_argument("--essai", action="store_true")
+    p.add_argument("--ramener", action="store_true")
     a = p.parse_args()
+    if a.ramener:
+        return tout_ramener(a.essai)
     aujourdhui = datetime.date.today()
     regles = types_regles()
     faits = []
@@ -89,6 +144,9 @@ def main():
             continue
         if not a.essai:
             poser(os.path.join(RACINE, rel), {"statut": fin_de(e.get("type", ""), regles), "maj": aujourdhui.isoformat()})
+        r = ramener(rel, e, a.essai)
+        if isinstance(r, str):
+            print(r)
         faits.append(rel)
     if not faits:
         print(f"Rien n'attend depuis plus de {a.jours} jours.")

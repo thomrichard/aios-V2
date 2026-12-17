@@ -278,6 +278,15 @@ def controler_entetes():
                     avertissements.append(message + " (écarte d'abord un doublon ; systeme/scripts/ranger.py le range)")
 
 
+def controler_bureau():
+    """Le bureau est une vue : ses fichiers de service vivent dans systeme/bureau/, plus à la racine."""
+    if os.path.isdir(chemin("bureau")):
+        reste = sorted(os.path.relpath(os.path.join(d, n), RACINE) for d, _, fs in os.walk(chemin("bureau")) for n in fs)
+        avertissements.append(f"bureau/ existe encore à la racine ({', '.join(reste[:3]) or 'vide'}) : relance "
+                              "python3 systeme/scripts/index.py, qui le déplace dans systeme/bureau/ ; un fichier "
+                              "présent des deux côtés reste à fusionner à la main")
+
+
 def controler_lourds():
     """Le dossier des fichiers lourds (FICHIERS_LOURDS dans .env) existe et s'écrit ; sans lui, une vidéo ou un son
     de l'inbox ne peut pas être rangé."""
@@ -381,6 +390,7 @@ def main():
     controler_familles()
     controler_entetes()
     controler_lourds()
+    controler_bureau()
     controler_plafonds()
     controler_taille()
     controler_index()
