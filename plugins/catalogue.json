@@ -1,0 +1,23 @@
+{
+  "_lire": "Le catalogue des plugins du socle. Chacun vit dans son propre dépôt GitHub et ne se télécharge que quand on le branche : python3 systeme/scripts/plugins.py telecharger <nom>. Après une mise à jour du socle, plugins.py maj retélécharge les plugins branchés dont la version a avancé. signes : les fichiers que le branchement crée, pour reconnaître un plugin branché avant ce catalogue (2026-12-17).",
+  "plugins": [
+    {
+      "nom": "okr",
+      "titre": "Les OKR",
+      "description": "Tes trois cibles de l'année sous les yeux de l'agent dans AGENTS.md, et tes objectifs et résultats clés du trimestre dans un seul fichier, avec la skill okr-grill pour les poser, les suivre chaque semaine et faire le bilan du trimestre.",
+      "poids": "19 Ko",
+      "depot": "thomrichard/aios-plugin-okr",
+      "version": "1.0.0",
+      "signes": ["domaines/operations/okr.md"]
+    },
+    {
+      "nom": "pont",
+      "titre": "Le pont",
+      "description": "La navigation de SM4RT autour d'un cockpit 3D : des murs d'écrans, un par onglet du menu, avec ses chiffres du moment. Un clic déplie l'écran en vraie page ; Jarvis s'appelle de partout avec « / ». Il peut devenir ton accueil.",
+      "poids": "80 Ko",
+      "depot": "thomrichard/aios-plugin-pont",
+      "version": "1.0.1",
+      "signes": []
+    }
+  ]
+}
