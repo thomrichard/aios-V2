@@ -33,7 +33,7 @@ Pas des routines : aucun horaire, le planificateur les garde allumés et les rel
 
 | Service | Étiquette | Ce qu'il fait | Adresse |
 |---|---|---|---|
-| Interface | `com.sm4rt.interface` | sert l'interface (`interface/server.js`) et garde le Mac éveillé sur secteur (`caffeinate -s`) ; mise en place par `systeme/scripts/interface.py installer` | `http://localhost:50000` |
+| Interface | `com.sm4rt.interface` | sert l'interface (`plugins/interface/server.js`, le plugin interface) et garde le Mac éveillé sur secteur (`caffeinate -s`) ; mise en place par `systeme/scripts/interface.py installer` | `http://localhost:50000` |
 
 ## Exemple de ligne cron, pour un autre planificateur
 

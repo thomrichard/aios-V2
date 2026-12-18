@@ -1,0 +1,5 @@
+{
+  "_lire": "Tes réglages de l'interface (le plugin plugins/interface/). Ils passent par-dessus ses valeurs par défaut (plugins/interface/os-config.json, à ne pas changer : une nouvelle version le remplace) et restent quand l'interface se met à jour. Ajoute ici seulement ce que tu changes : par exemple \"clocks\", \"email\" ou \"runner\".",
+  "port": 50000,
+  "accueil": "bureau"
+}

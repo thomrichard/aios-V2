@@ -1,0 +1,4 @@
+{
+  "_lire": "Le contrat de ton AIOS : le numéro des formats de ses fichiers (en-têtes, tableaux de systeme/, systeme/bureau/, outbox/…) et des scripts qu'un plugin appelle (valider.py --fiche, routines.py regler, index.py). Un plugin qui lit ou écrit ces fichiers, comme l'interface, dit dans son PLUGIN.md (« contrat ») quels numéros il comprend ; plugins.py prend la dernière version qui comprend celui-ci. Le socle augmente ce numéro quand un de ces formats change d'une façon qu'un plugin doit connaître (systeme/doctrine.md, « Le cœur et les plugins »).",
+  "contrat": 1
+}

@@ -22,5 +22,5 @@ SOFTWARE.
 
 ---
 
-The interface/ folder comes from Agentic OS v2 by Jay E | RoboNuggets, under its
-own MIT license: see interface/LICENSE.
+The interface plugin (thomrichard/aios-plugin-interface) comes from Agentic OS v2
+by Jay E | RoboNuggets, under its own MIT license, shipped with the plugin.

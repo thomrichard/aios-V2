@@ -4,17 +4,24 @@ et ne se télécharge que quand on le branche.
 
 Usage : python3 systeme/scripts/plugins.py liste
         python3 systeme/scripts/plugins.py telecharger <nom>
-        python3 systeme/scripts/plugins.py maj
+        python3 systeme/scripts/plugins.py maj [<nom>]
         python3 systeme/scripts/plugins.py ranger <nom>
 
   liste        : les plugins du catalogue, branchés ou non, avec leur version et leur poids.
-  telecharger  : pose la version du catalogue dans plugins/<nom>/ (l'archive du tag v<version>, sans
-                 dépôt Git imbriqué : des fichiers normaux, que ta sauvegarde prend avec le reste) et
-                 l'écrit dans plugins/<nom>/VERSION. Ensuite, l'agent suit plugins/<nom>/PLUGIN.md.
-  maj          : à lancer après « git pull socle main ». Retélécharge un plugin branché quand le
-                 catalogue annonce une version plus récente que son VERSION, et seulement les branchés.
-                 Reprend aussi les plugins qui arrivaient avec le socle avant le 2026-12-17 : branchés,
+  telecharger  : pose dans plugins/<nom>/ la dernière version du plugin qui comprend ton AIOS (l'archive
+                 du tag v<version>, sans dépôt Git imbriqué : des fichiers normaux, que ta sauvegarde prend
+                 avec le reste) et l'écrit dans plugins/<nom>/VERSION. Ensuite, l'agent suit
+                 plugins/<nom>/PLUGIN.md.
+  maj          : retélécharge un plugin branché quand une version plus récente qui comprend ton AIOS
+                 existe, et seulement les branchés ; avec un nom, ce plugin seul. Pas besoin de mettre le
+                 socle à jour d'abord. Reprend aussi les plugins qui arrivaient avec le socle : branchés,
                  ils sont retéléchargés ; sinon, leur ancien dossier part dans archives/plugins/<nom>/.
+                 L'interface (interface/ jusqu'au 2026-12-18) : voir reprendre_interface.
+
+La version : le plugin la demande à GitHub (ses tags v<x.y.z>), et prend la plus récente dont le
+PLUGIN.md comprend le contrat de ton AIOS (systeme/contrat.json ; un plugin sans « contrat » les
+comprend tous). Sans réseau vers l'API de GitHub, celle du catalogue. Ce que le plugin écrit en marchant
+(la liste « garder » de l'en-tête de son PLUGIN.md) passe d'une version à l'autre.
   ranger       : le dernier geste de « Débrancher » : plugins/<nom>/ part dans archives/plugins/<nom>/.
 
 Un plugin est branché quand plugins/<nom>/VERSION existe. Une version remplacée reste dans
@@ -44,6 +51,67 @@ def catalogue():
         return {p["nom"]: p for p in json.load(f)["plugins"]}
 
 
+def contrat_aios():
+    """Le contrat que ton AIOS annonce (systeme/contrat.json), ou None s'il date d'avant les contrats."""
+    try:
+        with open(os.path.join(RACINE, "systeme", "contrat.json"), encoding="utf-8") as f:
+            n = json.load(f).get("contrat")
+        return n if isinstance(n, int) else None
+    except (OSError, ValueError):
+        return None
+
+
+def entete_plugin(texte):
+    """Les champs simples de l'en-tête d'un PLUGIN.md ; une liste [a, b] devient une liste Python."""
+    champs, lignes = {}, (texte or "").splitlines()
+    if not lignes or lignes[0].strip() != "---":
+        return champs
+    for ligne in lignes[1:]:
+        if ligne.strip() == "---":
+            break
+        if ":" not in ligne or ligne.startswith((" ", "\t", "-")):
+            continue
+        cle, valeur = ligne.split(":", 1)
+        valeur = valeur.strip()
+        if valeur.startswith("[") and valeur.endswith("]"):
+            valeur = [v.strip().strip("\"'") for v in valeur[1:-1].split(",") if v.strip()]
+        champs[cle.strip()] = valeur
+    return champs
+
+
+def comprend(entete, contrat):
+    """Ce PLUGIN.md comprend-il ce contrat ? « contrat: 1 » ou « contrat: 1-2 » ; sans le champ, oui."""
+    m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+))?\s*", str(entete.get("contrat", "")))
+    if not m:
+        return True
+    if contrat is None:
+        return False
+    return int(m.group(1)) <= contrat <= int(m.group(2) or m.group(1))
+
+
+def version_compatible(p):
+    """(version, None) : la plus récente version du plugin qui comprend ton AIOS, d'après ses tags sur GitHub ;
+    la version du catalogue si GitHub ne répond pas ; (None, raison) si aucune ne le comprend."""
+    contrat = contrat_aios()
+    try:
+        tags = json.loads(recuperer("https://api.github.com/repos/%s/tags?per_page=100" % p["depot"], silencieux=True))
+        versions = sorted({t["name"][1:] for t in tags if re.fullmatch(r"v\d+(\.\d+)*", t.get("name", ""))},
+                          key=version_de, reverse=True)
+    except Exception:  # noqa: BLE001
+        versions = []
+    if not versions:
+        return p["version"], None
+    for v in versions:
+        try:
+            texte = recuperer("https://raw.githubusercontent.com/%s/v%s/PLUGIN.md" % (p["depot"], v), silencieux=True)
+        except Exception:  # noqa: BLE001
+            continue
+        if comprend(entete_plugin(texte.decode("utf-8", "replace")), contrat):
+            return v, None
+    return None, ("aucune version de %s ne comprend ton AIOS (contrat %s) : mets d'abord ton AIOS à jour avec le socle"
+                  % (p["nom"], contrat if contrat is not None else "absent, systeme/contrat.json manque"))
+
+
 def version_de(texte):
     return tuple(int(x) for x in re.findall(r"\d+", texte or "")) or (0,)
 
@@ -57,12 +125,12 @@ def version_branchee(nom):
         return None
 
 
-def archive_url(p):
-    return "https://github.com/%s/archive/refs/tags/v%s.tar.gz" % (p["depot"], p["version"])
+def archive_url(p, version):
+    return "https://github.com/%s/archive/refs/tags/v%s.tar.gz" % (p["depot"], version)
 
 
-def recuperer(url):
-    """Les octets de l'archive ; curl si Python n'arrive pas à joindre GitHub (certificats sur macOS)."""
+def recuperer(url, silencieux=False):
+    """Les octets de l'adresse ; curl si Python n'arrive pas à joindre GitHub (certificats sur macOS)."""
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "aios-plugins"})
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -71,6 +139,8 @@ def recuperer(url):
         try:
             return subprocess.run(["curl", "-fsSL", url], check=True, capture_output=True, timeout=120).stdout
         except Exception:  # noqa: BLE001
+            if silencieux:
+                raise
             raise SystemExit("Téléchargement impossible : %s (%s)" % (url, e))
 
 
@@ -94,18 +164,37 @@ def extraire(octets, dest):
             # liens et fichiers spéciaux : ignorés
 
 
-def poser(p):
-    """Télécharge la version du catalogue de p dans plugins/<nom>/, en remplaçant ce qui s'y trouve."""
-    nom = p["nom"]
-    octets = recuperer(archive_url(p))
+def poser(p, version=None, depuis=None):
+    """Télécharge cette version de p (celle du catalogue par défaut) dans plugins/<nom>/, en remplaçant ce qui s'y
+    trouve. Ce que la nouvelle version dit de garder (« garder » dans l'en-tête de son PLUGIN.md : ce que le plugin
+    écrit en marchant) passe de l'ancien dossier (ou de depuis) au nouveau."""
+    nom, version = p["nom"], version or p["version"]
+    octets = recuperer(archive_url(p, version))
+    os.makedirs(PLUGINS, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix="plugin-" + nom + "-", dir=PLUGINS)
     try:
         extraire(octets, tmp)
         if not os.path.isfile(os.path.join(tmp, "PLUGIN.md")):
             raise SystemExit("L'archive de %s n'a pas de PLUGIN.md : rien n'a changé." % nom)
         with open(os.path.join(tmp, "VERSION"), "w", encoding="utf-8") as f:
-            f.write(p["version"] + "\n")
+            f.write(version + "\n")
         dossier = os.path.join(PLUGINS, nom)
+        ancien = depuis or dossier
+        with open(os.path.join(tmp, "PLUGIN.md"), encoding="utf-8") as f:
+            garder = entete_plugin(f.read()).get("garder", [])
+        for rel_g in garder if isinstance(garder, list) else []:
+            parties = rel_g.replace("\\", "/").strip("/").split("/")
+            if not parties or ".." in parties or os.path.isabs(rel_g):
+                continue
+            src, dst = os.path.join(ancien, *parties), os.path.join(tmp, *parties)
+            if not os.path.lexists(src):
+                continue
+            if os.path.isdir(dst) and not os.path.islink(dst):
+                shutil.rmtree(dst)
+            elif os.path.lexists(dst):
+                os.remove(dst)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.move(src, dst)
         if os.path.isdir(dossier):
             shutil.rmtree(dossier)
         os.rename(tmp, dossier)
@@ -147,13 +236,14 @@ def etait_branche(p):
             lien = os.path.join(skills, s)
             if os.path.islink(lien) and ("plugins/%s/" % nom) in os.readlink(lien).replace("\\", "/"):
                 return True
-    try:
-        with open(os.path.join(RACINE, "interface", "os-config.json"), encoding="utf-8") as f:
-            accueil = str(json.load(f).get("accueil", ""))
-        if accueil.split("#")[0] == nom:
-            return True
-    except (OSError, ValueError):
-        pass
+    for reglages in (("systeme", "interface", "os-config.json"), ("interface", "os-config.json")):
+        try:
+            with open(os.path.join(RACINE, *reglages), encoding="utf-8") as f:
+                accueil = str(json.load(f).get("accueil", ""))
+            if accueil.split("#")[0] == nom:
+                return True
+        except (OSError, ValueError):
+            pass
     return any(os.path.exists(os.path.join(RACINE, s)) for s in p.get("signes", []))
 
 
@@ -194,38 +284,192 @@ def cmd_liste():
                                                     p["version"], p.get("description", "")))
 
 
+def manque(p):
+    """Les plugins dont p a besoin (« requiert » du catalogue) et qui ne sont pas branchés."""
+    return [r for r in p.get("requiert", []) if not version_branchee(r)]
+
+
 def cmd_telecharger(nom):
     cat = catalogue()
     if nom not in cat:
         raise SystemExit("« %s » n'est pas dans plugins/catalogue.json. Plugins : %s" % (nom, ", ".join(cat)))
     p = cat[nom]
+    besoin = manque(p)
+    if besoin:
+        raise SystemExit("%s a besoin du plugin %s : branche-le d'abord (« branche le plugin %s »)."
+                         % (nom, ", ".join(besoin), besoin[0]))
+    version, souci = version_compatible(p)
+    if souci:
+        raise SystemExit(souci + ".")
     v = version_branchee(nom)
-    if v and version_de(v) >= version_de(p["version"]):
+    if v and version_de(v) >= version_de(version):
         print("%s est déjà là, version %s : rien à télécharger. Suis plugins/%s/PLUGIN.md." % (nom, v, nom))
         return
-    poser(p)
+    poser(p, version)
     print("%s posé dans plugins/%s/, version %s (%s). Suis maintenant plugins/%s/PLUGIN.md, partie « Brancher »."
-          % (nom, nom, p["version"], p.get("poids", "?"), nom))
+          % (nom, nom, version, p.get("poids", "?"), nom))
 
 
-def cmd_maj():
-    faits = []
-    for nom, p in catalogue().items():
+# ---------------------------- l'interface, qui arrivait avec le socle (interface/) ----------------------------
+ANCIENNE = os.path.join(RACINE, "interface")
+REGLAGES = os.path.join(RACINE, "systeme", "interface", "os-config.json")
+
+
+def reglages_changes():
+    """systeme/interface/os-config.json a-t-il déjà autre chose que les valeurs de base que pose le socle ?"""
+    try:
+        with open(REGLAGES, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        return False
+    return any(not k.startswith("_") and k not in ("port", "accueil") for k in cfg) \
+        or cfg.get("port", 50000) != 50000 or cfg.get("accueil", "bureau") != "bureau"
+
+
+def alleger_reglages():
+    """Ne garde dans systeme/interface/os-config.json que ce qui diffère des valeurs par défaut du plugin (plus le port
+    et l'accueil) : une valeur par défaut qui change dans une nouvelle version arrive alors chez toi."""
+    try:
+        with open(REGLAGES, encoding="utf-8") as f:
+            cfg = json.load(f)
+        with open(os.path.join(PLUGINS, "interface", "os-config.json"), encoding="utf-8") as f:
+            base = json.load(f)
+    except (OSError, ValueError):
+        return
+    garde = {k: v for k, v in cfg.items() if k in ("port", "accueil") or k.startswith("_") or base.get(k) != v}
+    garde.setdefault("_lire", "Tes réglages de l'interface : ils passent par-dessus ses valeurs par défaut "
+                     "(plugins/interface/os-config.json) et restent quand l'interface se met à jour.")
+    if garde != cfg:
+        with open(REGLAGES, "w", encoding="utf-8") as f:
+            json.dump(dict(sorted(garde.items(), key=lambda kv: not kv[0].startswith("_"))), f, indent=2, ensure_ascii=False)
+            f.write("\n")
+
+
+def en_conflit():
+    """Les chemins encore en conflit d'une fusion en cours."""
+    code, sortie = git("diff", "--name-only", "--diff-filter=U")
+    return [l for l in sortie.decode("utf-8", "replace").splitlines() if l] if not code else []
+
+
+def reprendre_interface(cat, faits):
+    """Jusqu'au 2026-12-18, l'interface arrivait avec le socle, dans interface/. La mise à jour qui la retire peut
+    laisser trois choses : des conflits (des fichiers que ton AIOS avait changés, comme ses réglages générés), ce
+    que l'interface écrivait en marchant (ses données, ses journaux, tes jetons Google : Git ne les suit pas), et
+    tes réglages (interface/os-config.json). Rien ne se perd : tes réglages vont dans systeme/interface/os-config.json,
+    ce que l'interface écrivait passe dans le plugin, et ce que tu avais changé d'autre part dans archives/interface/."""
+    conflits = [c for c in en_conflit() if c.startswith("interface/")]
+    if not conflits and not os.path.isdir(ANCIENNE):
+        return False
+    # seulement après la mise à jour du socle qui retire interface/ : avant, ses fichiers sont encore suivis
+    code, suivi = git("ls-files", "--", "interface/server.js")
+    if not conflits and (code or suivi.strip()):
+        return False
+    archives = os.path.join(RACINE, "archives", "interface")
+    gardes = []
+    for chemin in conflits:
+        code, notre = git("show", ":2:" + chemin)
+        if not code and chemin == "interface/os-config.json":
+            # tes réglages remplacent ceux que le socle pose (les valeurs de base) ; déjà changés à la main : archivés
+            os.makedirs(os.path.dirname(REGLAGES), exist_ok=True)
+            if reglages_changes():
+                os.makedirs(archives, exist_ok=True)
+                with open(os.path.join(archives, "os-config.json"), "wb") as f:
+                    f.write(notre)
+                gardes.append(chemin)
+            else:
+                with open(REGLAGES, "wb") as f:
+                    f.write(notre)
+        elif not code:
+            code_base, base = git("show", ":1:" + chemin)
+            genere = chemin in ("interface/config/departments.json", "interface/config/apps.json",
+                                "interface/config/workspace.json", "interface/snapshots/routines.json")
+            if not genere and (code_base or base != notre):
+                dest = os.path.join(archives, *chemin.split("/")[1:])
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with open(dest, "wb") as f:
+                    f.write(notre)
+                gardes.append(chemin)
+        git("rm", "-q", "-f", "--", chemin)
+    # tes réglages, s'ils sont encore sur le disque (pas de conflit, ou un fichier que Git ne suivait plus)
+    reste = os.path.join(ANCIENNE, "os-config.json")
+    if os.path.isfile(reste):
+        if not reglages_changes():
+            os.makedirs(os.path.dirname(REGLAGES), exist_ok=True)
+            shutil.move(reste, REGLAGES)
+        else:
+            os.makedirs(archives, exist_ok=True)
+            shutil.move(reste, os.path.join(archives, "os-config.json"))
+    # le plugin, avec ce que l'interface écrivait en marchant (sa liste « garder »)
+    p = cat.get("interface")
+    if p and not version_branchee("interface"):
+        version, souci = version_compatible(p)
+        if souci:
+            faits.append("interface : " + souci)
+            return True
+        poser(p, version, depuis=ANCIENNE if os.path.isdir(ANCIENNE) else None)
+        alleger_reglages()
+        faits.append("interface : sortie du socle, devient le plugin plugins/interface/, version %s ; "
+                     "tes réglages sont dans systeme/interface/os-config.json" % version)
+    # ce qui reste de l'ancien dossier (ce que tu y avais ajouté) part dans les archives
+    if os.path.isdir(ANCIENNE):
+        restants = [os.path.join(d, f) for d, _, fs in os.walk(ANCIENNE) for f in fs]
+        if restants:
+            os.makedirs(archives, exist_ok=True)
+            for f in restants:
+                dest = os.path.join(archives, os.path.relpath(f, ANCIENNE))
+                if os.path.exists(dest):
+                    dest += "." + datetime.date.today().isoformat()
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                shutil.move(f, dest)
+            gardes += [rel(f) for f in restants]
+        shutil.rmtree(ANCIENNE, ignore_errors=True)
+    if gardes:
+        faits.append("interface : %d fichier(s) que tu avais changés ou ajoutés dans interface/ sont dans archives/interface/"
+                     % len(gardes))
+    # dans le commit de la fusion : le plugin, tes réglages, ce qui est parti dans les archives, l'ancien dossier retiré
+    # un chemin à la fois : un chemin qui n'existe plus ferait échouer tout l'ajout
+    for c in ("interface", "plugins/interface", "systeme/interface", "archives/interface"):
+        git("add", "-A", "--", c)
+    if conflits:
+        autres = en_conflit()
+        faits.append("interface : %d conflit(s) de interface/ réglés ; " % len(conflits)
+                     + ("il en reste ailleurs (%s) : règle-les, puis git commit --no-edit" % ", ".join(autres[:5])
+                        if autres else "finis la fusion : git commit --no-edit"))
+    faits.append("interface : relance-la à sa nouvelle place, python3 plugins/interface/service.py installer")
+    return True
+
+
+def cmd_maj(seul=None):
+    faits, cat = [], catalogue()
+    if seul and seul not in cat:
+        raise SystemExit("« %s » n'est pas dans plugins/catalogue.json. Plugins : %s" % (seul, ", ".join(cat)))
+    if seul in (None, "interface"):
+        reprendre_interface(cat, faits)
+    for nom, p in cat.items():
+        if seul and nom != seul:
+            continue
         dossier = os.path.join(PLUGINS, nom)
         v = version_branchee(nom)
         if v:
-            if not os.path.isfile(os.path.join(dossier, "PLUGIN.md")):
-                poser(p)
-                faits.append("%s : des fichiers manquaient, retéléchargé en version %s" % (nom, p["version"]))
-            elif version_de(p["version"]) > version_de(v):
-                poser(p)
-                faits.append("%s : %s → %s, retéléchargé" % (nom, v, p["version"]))
+            version, souci = version_compatible(p)
+            if souci:
+                faits.append("%s : reste en version %s, %s" % (nom, v, souci))
+            elif not os.path.isfile(os.path.join(dossier, "PLUGIN.md")):
+                poser(p, version)
+                faits.append("%s : des fichiers manquaient, retéléchargé en version %s" % (nom, version))
+            elif version_de(version) > version_de(v):
+                poser(p, version)
+                faits.append("%s : %s → %s, retéléchargé" % (nom, v, version))
             continue
         if os.path.isdir(dossier):
             # un ancien dossier du socle, encore là (la mise à jour ne l'a pas retiré)
             if etait_branche(p):
-                poser(p)
-                faits.append("%s : était branché, devient un plugin téléchargé, version %s" % (nom, p["version"]))
+                version, souci = version_compatible(p)
+                if souci:
+                    faits.append("%s : %s" % (nom, souci))
+                    continue
+                poser(p, version)
+                faits.append("%s : était branché, devient un plugin téléchargé, version %s" % (nom, version))
             else:
                 cible = place_archive(nom)
                 os.makedirs(ARCHIVES, exist_ok=True)
@@ -234,14 +478,24 @@ def cmd_maj():
             continue
         code, _ = git("cat-file", "-e", "ORIG_HEAD:plugins/%s/PLUGIN.md" % nom)
         if code:
+            if seul:
+                faits.append("%s : pas branché ; pour le brancher : plugins.py telecharger %s" % (nom, nom))
             continue  # jamais eu chez toi, ou déjà repris : rien à faire
         if etait_branche(p):
-            poser(p)
-            faits.append("%s : était branché, retéléchargé en version %s" % (nom, p["version"]))
+            version, souci = version_compatible(p)
+            if souci:
+                faits.append("%s : %s" % (nom, souci))
+                continue
+            poser(p, version)
+            faits.append("%s : était branché, retéléchargé en version %s" % (nom, version))
         elif not os.path.exists(os.path.join(ARCHIVES, nom)):
             cible = archiver_depuis_git(nom)
             if cible:
                 faits.append("%s : pas branché, l'ancien dossier part dans %s" % (nom, rel(cible)))
+    # ce qui vient d'être posé entre dans le prochain commit (celui de la fusion, après un « git pull socle main »)
+    for nom in cat:
+        if (not seul or nom == seul) and os.path.isdir(os.path.join(PLUGINS, nom)):
+            git("add", "-A", "--", "plugins/" + nom)
     print("\n".join("- " + f for f in faits) if faits else "Plugins : rien à mettre à jour.")
 
 
@@ -263,8 +517,8 @@ def main():
         cmd_liste()
     elif a[:1] == ["telecharger"] and len(a) == 2:
         cmd_telecharger(a[1])
-    elif a[:1] == ["maj"]:
-        cmd_maj()
+    elif a[:1] == ["maj"] and len(a) <= 2:
+        cmd_maj(a[1] if len(a) == 2 else None)
     elif a[:1] == ["ranger"] and len(a) == 2:
         cmd_ranger(a[1])
     else:

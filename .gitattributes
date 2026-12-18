@@ -7,6 +7,3 @@ journal/routines.jsonl merge=union
 _index.md merge=ours
 vues/*.md merge=ours
 outbox/index.html merge=ours
-interface/config/departments.json merge=ours
-interface/config/apps.json merge=ours
-interface/snapshots/routines.json merge=ours
