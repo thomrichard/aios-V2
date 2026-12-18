@@ -7,7 +7,7 @@
       "description": "SM4RT, l'interface de ton AIOS sur http://localhost:50000 : le Bureau, tes projets, l'Outbox et « Valider », tes fichiers et leurs commentaires, les routines, les skills, les connecteurs, les réglages et le second cerveau en 3D. Ton AIOS marche sans elle ; elle te le montre. Proposée à l'installation, oui par défaut. Il faut Node.js 18 ou plus.",
       "poids": "4,1 Mo",
       "depot": "thomrichard/aios-plugin-interface",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "signes": []
     },
     {
