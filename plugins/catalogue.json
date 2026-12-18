@@ -1,14 +1,30 @@
 {
-  "_lire": "Le catalogue des plugins du socle. Chacun vit dans son propre dépôt GitHub et ne se télécharge que quand on le branche : python3 systeme/scripts/plugins.py telecharger <nom>. plugins.py prend la dernière version du plugin qui comprend le contrat de ton AIOS (systeme/contrat.json), d'après ses tags sur GitHub ; « version » est celle de repli, quand GitHub ne répond pas. plugins.py maj [<nom>] retélécharge les plugins branchés dont une version plus récente existe, sans attendre le socle. signes : les fichiers que le branchement crée, pour reconnaître un plugin branché avant ce catalogue (2026-12-17). requiert : les plugins qu'il faut brancher avant lui (2026-12-18).",
+  "_lire": "Le catalogue des plugins du socle. Chacun vit dans son propre dépôt GitHub et ne se télécharge que quand on le branche : python3 systeme/scripts/plugins.py telecharger <nom>. plugins.py prend la dernière version du plugin qui comprend le contrat de ton AIOS (systeme/contrat.json), d'après ses tags sur GitHub ; « version » est celle de repli, quand GitHub ne répond pas. plugins.py maj [<nom>] retélécharge les plugins branchés dont une version plus récente existe, sans attendre le socle. signes : les fichiers que le branchement crée, pour reconnaître un plugin branché avant ce catalogue (2026-12-17). requiert : les plugins qu'il faut brancher avant lui (2026-12-18). sortie_de : l'écran qui vivait dans un autre plugin jusqu'à cette version ; la mise à jour qui y passe branche aussi celui-ci, pour qui l'avait (2026-12-18).",
   "plugins": [
     {
       "nom": "interface",
       "titre": "L'interface",
-      "description": "SM4RT, l'interface de ton AIOS sur http://localhost:50000 : le Bureau, tes projets, l'Outbox et « Valider », tes fichiers et leurs commentaires, les routines, les skills, les connecteurs, les réglages et le second cerveau en 3D. Ton AIOS marche sans elle ; elle te le montre. Proposée à l'installation, oui par défaut. Il faut Node.js 18 ou plus.",
+      "description": "SM4RT, l'interface de ton AIOS sur http://localhost:50000 : le Bureau, l'Outbox et « Valider », tes fichiers et leurs commentaires, les routines, les skills, les connecteurs, les réglages et le second cerveau en 3D. Ton AIOS marche sans elle ; elle te le montre. Proposée à l'installation, oui par défaut. Il faut Node.js 18 ou plus.",
       "poids": "4,1 Mo",
       "depot": "thomrichard/aios-plugin-interface",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "signes": []
+    },
+    {
+      "nom": "projets",
+      "titre": "L'écran Projets",
+      "description": "Tes projets dans SM4RT : la liste, et pour chacun ses jalons, ses tâches, ses décisions, ses livrables, ses sources et son historique, à retoucher en un clic ; et « Tes projets » sur le Bureau. Il lit les fiches de projets/, que ton agent tient à jour : sans lui, ton AIOS gère tes projets pareil. Il demande l'interface.",
+      "poids": "90 Ko",
+      "depot": "thomrichard/aios-plugin-projets",
+      "version": "1.0.0",
+      "signes": [],
+      "requiert": [
+        "interface"
+      ],
+      "sortie_de": {
+        "plugin": "interface",
+        "version": "1.2.0"
+      }
     },
     {
       "nom": "okr",

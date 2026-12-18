@@ -443,6 +443,7 @@ def cmd_maj(seul=None):
     faits, cat = [], catalogue()
     if seul and seul not in cat:
         raise SystemExit("« %s » n'est pas dans plugins/catalogue.json. Plugins : %s" % (seul, ", ".join(cat)))
+    avant = {nom: version_branchee(nom) for nom in cat}
     if seul in (None, "interface"):
         reprendre_interface(cat, faits)
     for nom, p in cat.items():
@@ -492,6 +493,22 @@ def cmd_maj(seul=None):
             cible = archiver_depuis_git(nom)
             if cible:
                 faits.append("%s : pas branché, l'ancien dossier part dans %s" % (nom, rel(cible)))
+    # un écran sorti d'un plugin (« sortie_de » au catalogue) suit qui l'avait : la mise à jour qui passe ce plugin
+    # au-delà de la version de la sortie branche aussi le nouveau, s'il ne l'est pas déjà
+    for nom, p in cat.items():
+        s = p.get("sortie_de") or {}
+        origine, seuil = s.get("plugin"), s.get("version")
+        if not origine or not seuil or version_branchee(nom) or (seul and seul not in (nom, origine)):
+            continue
+        a, b = avant.get(origine), version_branchee(origine)
+        if b and version_de(b) >= version_de(seuil) and (a is None or version_de(a) < version_de(seuil)):
+            version, souci = version_compatible(p)
+            if souci:
+                faits.append("%s : sort de %s, mais %s" % (nom, origine, souci))
+                continue
+            poser(p, version)
+            faits.append("%s : sort de %s %s et devient un plugin, branché en version %s (pour t'en passer : déplace plugins/%s dans archives/)"
+                         % (nom, origine, seuil, version, nom))
     # ce qui vient d'être posé entre dans le prochain commit (celui de la fusion, après un « git pull socle main »)
     for nom in cat:
         if (not seul or nom == seul) and os.path.isdir(os.path.join(PLUGINS, nom)):
