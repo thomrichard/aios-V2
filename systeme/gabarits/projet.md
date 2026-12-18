@@ -10,6 +10,12 @@ maj: AAAA-MM-JJ
 ---
 # <Nom du projet>
 
+## Le projet
+Ce qu'il est, pour qui le lit sans rien savoir : 2 ou 3 phrases. La première dit l'essentiel : la liste des projets la montre.
+<Ce que c'est, en 2 ou 3 phrases.>
+Pourquoi : <la cible de l'année qu'il sert>
+Fini quand : <à quoi on reconnaîtra que c'est fait>
+
 ## Jalons
 Les grandes étapes, dans l'ordre : `- [ ] <jalon> · <avancement> % · AAAA-MM-JJ`. Le pourcentage et la date sont facultatifs ; `[x]` quand le jalon est atteint. Les tâches d'un jalon s'écrivent en retrait dessous (`  - [ ] <tâche>`) : son avancement se calcule alors tout seul.
 - [ ] <un jalon>
