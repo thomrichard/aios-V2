@@ -492,6 +492,10 @@ def cmd_maj(seul=None):
             cible = archiver_depuis_git(nom)
             if cible:
                 faits.append("%s : pas branché, l'ancien dossier part dans %s" % (nom, rel(cible)))
+    # ce qui vient d'être posé entre dans le prochain commit (celui de la fusion, après un « git pull socle main »)
+    for nom in cat:
+        if (not seul or nom == seul) and os.path.isdir(os.path.join(PLUGINS, nom)):
+            git("add", "-A", "--", "plugins/" + nom)
     print("\n".join("- " + f for f in faits) if faits else "Plugins : rien à mettre à jour.")
 
 
