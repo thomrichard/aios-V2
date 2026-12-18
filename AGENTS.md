@@ -123,7 +123,7 @@ Avant de dire « c'est fait », vérifie : relance le test ou relis le fichier. 
 
 - L'interface (SM4RT, tirée de l'Agentic OS v2 de Jay E | RoboNuggets, licence MIT) est un plugin depuis le 2026-12-18 : `plugins/interface/`, branchée avec « branche le plugin interface ». Adresse : `http://localhost:50000`. Toujours allumée : `python3 systeme/scripts/interface.py installer` (une fois) ; `etat` pour vérifier, `retirer` pour l'arrêter.
 - Elle tire elle-même ses départements, ses routines et ses applications des domaines de `systeme/metadonnees.md`, de `systeme/routines.md` et de `systeme/connexions.md`. Ses réglages à toi (accueil, port, apparence) : `systeme/interface/os-config.json`, gardés d'une version à l'autre. Ce qu'elle écrit dans un fichier de l'AIOS passe par les scripts du socle (`valider.py`, `routines.py regler`).
-- Ce que fait chaque onglet et ce qu'il écrit : `plugins/interface/ONGLETS.md`. Pour la modifier ou la réparer : `plugins/interface/PLUGIN.md` et ses guides.
+- L'écran Projets est un plugin à part, `projets` ; les fiches de `projets/` restent dans le socle. Ce que fait chaque onglet et ce qu'il écrit : `plugins/interface/ONGLETS.md`. Pour la modifier ou la réparer : `plugins/interface/PLUGIN.md` et ses guides.
 - Une nouvelle version : `python3 systeme/scripts/plugins.py maj interface`. Elle prend la dernière qui comprend le contrat de ton AIOS (`systeme/contrat.json`), sans attendre le socle.
 
 ## Routines
