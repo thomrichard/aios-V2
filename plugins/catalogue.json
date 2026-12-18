@@ -16,7 +16,7 @@
       "description": "Tes projets dans SM4RT : une ligne par projet, avec son statut et sa prochaine étape, et un clic ouvre sa fiche ; et « Tes projets » sur le Bureau. Il lit les fiches de projets/, que ton agent tient à jour : sans lui, ton AIOS gère tes projets pareil. Il demande l'interface.",
       "poids": "20 Ko",
       "depot": "thomrichard/aios-plugin-projets",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "signes": [],
       "requiert": [
         "interface"
