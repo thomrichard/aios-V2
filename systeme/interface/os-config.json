@@ -1,28 +1,5 @@
 {
+  "_lire": "Tes réglages de l'interface (le plugin plugins/interface/). Ils passent par-dessus ses valeurs par défaut (plugins/interface/os-config.json, à ne pas changer : une nouvelle version le remplace) et restent quand l'interface se met à jour. Ajoute ici seulement ce que tu changes : par exemple \"clocks\", \"email\" ou \"runner\".",
   "port": 50000,
-  "accueil": "bureau",
-  "brainPort": 50201,
-  "artifactsDir": "artifacts",
-  "allowNullOrigin": false,
-  "models": ["HAIKU", "SONNET", "OPUS", "FABLE"],
-  "modelColors": ["#2aa88a", "#3f8fd4", "#9a66e0", "#ff6b1a"],
-  "efforts": ["LOW", "MEDIUM", "HIGH", "XHIGH", "MAX"],
-  "skills": [],
-  "runner": {
-    "command": "",
-    "cwd": "",
-    "modelValues": [],
-    "effortValues": []
-  },
-  "microApps": [],
-  "clocks": [
-    { "label": "USA PT", "tz": "America/Los_Angeles" },
-    { "label": "USA ET", "tz": "America/New_York" },
-    { "label": "LONDRES", "tz": "Europe/London" }
-  ],
-  "readers": { "claudeCode": "auto" },
-  "email": { "enabled": false, "command": "gws" },
-  "partnerHints": "sponsor|collab|partner|brand|affiliate|deal|invoice|pitch|opportunit",
-  "leadHints": "join|member|sign\\s?up|subscri|pricing|enroll|course|coaching|access|billing|refund",
-  "personalFrom": "@(gmail|googlemail|yahoo|outlook|hotmail|icloud|proton)\\."
+  "accueil": "bureau"
 }

@@ -315,6 +315,36 @@ ANCIENNE = os.path.join(RACINE, "interface")
 REGLAGES = os.path.join(RACINE, "systeme", "interface", "os-config.json")
 
 
+def reglages_changes():
+    """systeme/interface/os-config.json a-t-il déjà autre chose que les valeurs de base que pose le socle ?"""
+    try:
+        with open(REGLAGES, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        return False
+    return any(not k.startswith("_") and k not in ("port", "accueil") for k in cfg) \
+        or cfg.get("port", 50000) != 50000 or cfg.get("accueil", "bureau") != "bureau"
+
+
+def alleger_reglages():
+    """Ne garde dans systeme/interface/os-config.json que ce qui diffère des valeurs par défaut du plugin (plus le port
+    et l'accueil) : une valeur par défaut qui change dans une nouvelle version arrive alors chez toi."""
+    try:
+        with open(REGLAGES, encoding="utf-8") as f:
+            cfg = json.load(f)
+        with open(os.path.join(PLUGINS, "interface", "os-config.json"), encoding="utf-8") as f:
+            base = json.load(f)
+    except (OSError, ValueError):
+        return
+    garde = {k: v for k, v in cfg.items() if k in ("port", "accueil") or k.startswith("_") or base.get(k) != v}
+    garde.setdefault("_lire", "Tes réglages de l'interface : ils passent par-dessus ses valeurs par défaut "
+                     "(plugins/interface/os-config.json) et restent quand l'interface se met à jour.")
+    if garde != cfg:
+        with open(REGLAGES, "w", encoding="utf-8") as f:
+            json.dump(dict(sorted(garde.items(), key=lambda kv: not kv[0].startswith("_"))), f, indent=2, ensure_ascii=False)
+            f.write("\n")
+
+
 def en_conflit():
     """Les chemins encore en conflit d'une fusion en cours."""
     code, sortie = git("diff", "--name-only", "--diff-filter=U")
@@ -339,8 +369,14 @@ def reprendre_interface(cat, faits):
     for chemin in conflits:
         code, notre = git("show", ":2:" + chemin)
         if not code and chemin == "interface/os-config.json":
-            if not os.path.exists(REGLAGES):
-                os.makedirs(os.path.dirname(REGLAGES), exist_ok=True)
+            # tes réglages remplacent ceux que le socle pose (les valeurs de base) ; déjà changés à la main : archivés
+            os.makedirs(os.path.dirname(REGLAGES), exist_ok=True)
+            if reglages_changes():
+                os.makedirs(archives, exist_ok=True)
+                with open(os.path.join(archives, "os-config.json"), "wb") as f:
+                    f.write(notre)
+                gardes.append(chemin)
+            else:
                 with open(REGLAGES, "wb") as f:
                     f.write(notre)
         elif not code:
@@ -357,7 +393,7 @@ def reprendre_interface(cat, faits):
     # tes réglages, s'ils sont encore sur le disque (pas de conflit, ou un fichier que Git ne suivait plus)
     reste = os.path.join(ANCIENNE, "os-config.json")
     if os.path.isfile(reste):
-        if not os.path.exists(REGLAGES):
+        if not reglages_changes():
             os.makedirs(os.path.dirname(REGLAGES), exist_ok=True)
             shutil.move(reste, REGLAGES)
         else:
@@ -371,6 +407,7 @@ def reprendre_interface(cat, faits):
             faits.append("interface : " + souci)
             return True
         poser(p, version, depuis=ANCIENNE if os.path.isdir(ANCIENNE) else None)
+        alleger_reglages()
         faits.append("interface : sortie du socle, devient le plugin plugins/interface/, version %s ; "
                      "tes réglages sont dans systeme/interface/os-config.json" % version)
     # ce qui reste de l'ancien dossier (ce que tu y avais ajouté) part dans les archives
@@ -389,9 +426,9 @@ def reprendre_interface(cat, faits):
     if gardes:
         faits.append("interface : %d fichier(s) que tu avais changés ou ajoutés dans interface/ sont dans archives/interface/"
                      % len(gardes))
-    # dans le commit de la fusion : le plugin, tes réglages, ce qui est parti dans les archives
-    git("add", "--", *[c for c in ("plugins/interface", "systeme/interface", "archives/interface")
-                       if os.path.exists(os.path.join(RACINE, c))])
+    # dans le commit de la fusion : le plugin, tes réglages, ce qui est parti dans les archives, l'ancien dossier retiré
+    git("add", "-A", "--", "interface", *[c for c in ("plugins/interface", "systeme/interface", "archives/interface")
+                                           if os.path.exists(os.path.join(RACINE, c))])
     if conflits:
         autres = en_conflit()
         faits.append("interface : %d conflit(s) de interface/ réglés ; " % len(conflits)
