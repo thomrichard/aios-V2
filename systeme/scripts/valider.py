@@ -14,9 +14,13 @@ directe (systeme/routines.md).
   python3 systeme/scripts/valider.py --essai    dit ce qu'il validerait, sans rien écrire
   python3 systeme/scripts/valider.py --ramener  ramène à côté de sa fiche chaque fichier d'outbox/ dont la fiche
                                                 a déjà son statut de fin (validée avant cette règle, ou à la main)
+  python3 systeme/scripts/valider.py --fiche <chemin> [--fiche <chemin>…] [--json]
+                                                valide tout de suite ces fiches, si elles sont en a-valider : le
+                                                bouton « Valider » de l'interface (Outbox, Bureau) passe par là
 """
 import argparse
 import datetime
+import json
 import os
 import re
 import sys
@@ -25,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from index import RACINE, lire_entete, types_regles  # noqa: E402
 
 # ce que l'Outbox ne montre pas : le socle, les archives, l'interface (le même choix que interface/server.js)
-HORS = ("archives/", "systeme/", "skills/", "interface/")
+HORS = ("archives/", "systeme/", "skills/", "interface/", "plugins/")
 SAUTES = {"node_modules", "__pycache__", "venv", "os-runs"}
 
 
@@ -127,12 +131,52 @@ def tout_ramener(essai=False):
     return 0
 
 
+def valider_fiches(chemins, en_json=False):
+    """Le bouton « Valider » : ces fiches, si elles sont en a-valider, prennent le statut de fin de leur type et maj du
+    jour, et le fichier qu'elles faisaient attendre dans outbox/ les rejoint. Rien n'est écrit pour une autre."""
+    regles, aujourdhui = types_regles(), datetime.date.today().isoformat()
+    faits, ramenes, restes = [], [], []
+    for brut in dict.fromkeys(chemins):
+        rel = brut.replace("\\", "/").lstrip("/")
+        chemin = os.path.realpath(os.path.join(RACINE, rel))
+        if not chemin.startswith(os.path.realpath(RACINE) + os.sep) or not rel.endswith(".md") or rel.startswith(HORS) \
+                or any(p.startswith(".") for p in rel.split("/")) or not os.path.isfile(chemin):
+            restes.append(f"{rel} : pas une fiche de l'AIOS, rien n'a changé")
+            continue
+        e = lire_entete(chemin)
+        if e.get("statut") != "a-valider":
+            continue
+        poser(chemin, {"statut": fin_de(e.get("type", ""), regles), "maj": aujourdhui})
+        r = ramener(rel, e)
+        if isinstance(r, str):
+            restes.append(r)
+        elif r:
+            ramenes.append({"de": r[0], "vers": r[1]})
+        faits.append(rel)
+    if en_json:
+        print(json.dumps({"chemins": faits, "ramenes": ramenes, "restes": restes}, ensure_ascii=False))
+    else:
+        for rel in faits:
+            print("Validé : " + rel)
+        for r in ramenes:
+            print(f"  {r['de']} → {r['vers']}")
+        for r in restes:
+            print("  " + r)
+        if not faits:
+            print("Rien à valider : ces fiches ne sont pas en a-valider.")
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description="Valide seul ce qui attend dans l'Outbox depuis plus de N jours.")
     p.add_argument("--jours", type=int, default=3)
     p.add_argument("--essai", action="store_true")
     p.add_argument("--ramener", action="store_true")
+    p.add_argument("--fiche", action="append", default=[])
+    p.add_argument("--json", action="store_true")
     a = p.parse_args()
+    if a.fiche:
+        return valider_fiches(a.fiche, a.json)
     if a.ramener:
         return tout_ramener(a.essai)
     aujourdhui = datetime.date.today()

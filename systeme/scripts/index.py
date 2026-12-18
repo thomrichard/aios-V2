@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Génère les _index.md depuis les en-têtes des fichiers, les vues (vues/ : un index par type et par projet,
 tous domaines confondus), la page outbox/index.html (sorties, process, skills), les cibles de l'année (recopiées
-de domaines/operations/okr.md, s'il existe : les OKR sont un plugin, plugins/okr/), la carte des domaines et les projets actifs d'AGENTS.md, et les réglages de l'interface (départements, routines, applications) depuis
-systeme/metadonnees.md, systeme/routines.md et systeme/connexions.md.
+de domaines/operations/okr.md, s'il existe : les OKR sont un plugin, plugins/okr/), la carte des domaines et les projets actifs d'AGENTS.md. Les réglages de l'interface (départements, routines,
+applications), il les écrivait jusqu'au 2026-12-18 : l'interface est devenue un plugin, et les tire elle-même de ces
+tableaux (plugins/interface/lib/aios.cjs).
 
 Usage : python3 systeme/scripts/index.py [--check]
   --check : n'écrit rien, liste les index qui ne sont plus à jour (code 1 s'il y en a).
@@ -33,14 +34,6 @@ META =os.path.join(RACINE, "systeme", "metadonnees.md")
 VUES = os.path.join(RACINE, "vues")
 LOURDS = (".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm", ".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus",
           ".cr2", ".cr3", ".nef", ".arw", ".dng", ".raf", ".orf", ".rw2")
-COULEURS = ["#00bcd4", "#e040fb", "#fdd835", "#43a047", "#f44336", "#ec407a", "#26a69a", "#8d6e63"]
-ICONES = ["pen", "people", "build", "data", "pulse", "book", "visual", "clock", "api"]
-COUCHES = [
-    {"key": "A", "label": "Applications", "color": "#3f8fd4", "shape": "hex", "blurb": "Serveurs MCP, CLI et API que ton agent peut joindre"},
-    {"key": "R", "label": "Routines", "color": "#d99a1f", "shape": "ringdot", "blurb": "Automatisations planifiées, qui tournent sans qu’on les demande"},
-    {"key": "M", "label": "Mémoire", "color": "#9a66e0", "shape": "chip", "blurb": "Chaque fichier de contexte, regroupé par domaine"},
-    {"key": "S", "label": "Skills", "color": "#ff6b1a", "shape": "diamond", "blurb": "Ce que ton agent peut lancer à la demande"},
-]
 
 
 def lire_entete(chemin):
@@ -640,88 +633,6 @@ document.getElementById('q').addEventListener('input', function () {{
 """
 
 
-def departements_interface():
-    """config/departments.json de l'interface : un département par domaine de systeme/metadonnees.md."""
-    noms = [nom for nom, _ in domaines()]
-    departements, regles = [], []
-    for i, nom in enumerate(noms):
-        icone = "coin" if nom == "operations" else ICONES[i % len(ICONES)]
-        departements.append({"key": nom, "label": nom.capitalize(), "color": COULEURS[i % len(COULEURS)], "icon": icone})
-        regles += [{"prefix": f"domaines/{nom}/", "dept": nom}, {"prefix": f"routers/{nom}.md", "dept": nom}]
-    for dossier in ("projets", "processus"):
-        depart = os.path.join(RACINE, dossier)
-        for f in sorted(os.listdir(depart)) if os.path.isdir(depart) else []:
-            if f.endswith(".md") and f not in IGNORES:
-                domaine = lire_entete(os.path.join(depart, f)).get("domaine")
-                if domaine in noms:
-                    regles.append({"prefix": f"{dossier}/{f}", "dept": domaine})
-    contenu = {
-        "_note": "Généré par systeme/scripts/index.py depuis les domaines de systeme/metadonnees.md et l'en-tête "
-                 "des projets et des process : ne pas modifier à la main.",
-        "departments": departements, "layers": COUCHES, "projectPrefixes": {}, "pathRules": regles,
-        "memoryKeywords": [], "default": "operations" if "operations" in noms or not noms else noms[0],
-    }
-    return json.dumps(contenu, indent=2, ensure_ascii=False) + "\n"
-
-
-def routines_interface():
-    """snapshots/routines.json de l'interface, depuis le tableau de systeme/routines.md."""
-    routines = []
-    for r in tableau(os.path.join(RACINE, "systeme", "routines.md"), "Routine"):
-        skill, etat = r.get("Skill", "").strip("`").strip("—-"), r.get("État", "").lower()
-        directe = r.get("Commande", "").strip("`").strip("—-")
-        routine = {"id": skill or r["Routine"].lower().replace(" ", "-"), "name": r["Routine"], "source": "planificateur",
-                   "desc": " · ".join(x for x in (r.get("Quand", ""), f"skill {skill}" if skill else "",
-                                                  "sans IA" if directe else "", r.get("Type", "")) if x),
-                   "status": "active" if etat.startswith("en place") else "ondemand" if "demande" in etat else "paused"}
-        cron = r.get("Cron", "").strip("`")
-        if cron and cron not in ("—", "-"):
-            routine["cron"] = cron
-        routines.append(routine)
-    contenu = {
-        "_note": "Généré par systeme/scripts/index.py depuis systeme/routines.md : ne pas modifier à la main.",
-        "timezone": "", "sources": [{"key": "planificateur", "label": "PLANIFICATEUR"}], "routines": routines,
-    }
-    return json.dumps(contenu, indent=2, ensure_ascii=False) + "\n"
-
-
-def apps_interface():
-    """config/apps.json de l'interface, depuis le tableau de systeme/connexions.md."""
-    genres = {"cli": "cli", "api": "api", "mcp": "mcp"}
-    apps = []
-    for r in tableau(os.path.join(RACINE, "systeme", "connexions.md"), "Outil"):
-        outil = r.get("Outil", "").strip("`")
-        if not outil:
-            continue
-        genre = genres.get(r.get("Méthode", "").strip("`").lower(), "app")
-        app = {"id": "app:" + re.sub(r"[^a-z0-9]+", "-", outil.lower()).strip("-"), "label": outil, "kind": genre,
-               "access": "local", "status": "live", "desc": r.get("Pourquoi", "")}
-        # Plusieurs noms séparés par des virgules : un même service branché deux fois (MCP local et connecteur du compte)
-        noms = [n.strip().strip("`") for n in r.get("Commande", "").split(",")]
-        noms = [n for n in noms if n and n not in ("—", "-")]
-        if noms:
-            app["mcp" if genre == "mcp" else "command"] = noms if len(noms) > 1 else noms[0]
-        apps.append(app)
-    contenu = {"_note": "Généré par systeme/scripts/index.py depuis systeme/connexions.md : ne pas modifier à la main.",
-               "apps": apps}
-    return json.dumps(contenu, indent=2, ensure_ascii=False) + "\n"
-
-
-def espace_interface():
-    """config/workspace.json de l'interface : chaque dossier de domaines/ s'affiche ouvert sur la carte, sans clic."""
-    chemin = os.path.join(RACINE, "interface", "config", "workspace.json")
-    with open(chemin, encoding="utf-8") as f:
-        contenu = json.load(f)
-    visibles = [d for d in contenu.get("visibleRoots", []) if not d.startswith("domaines/")]
-    depart = os.path.join(RACINE, "domaines")
-    for dossier, sous, _ in os.walk(depart):
-        sous[:] = sorted(s for s in sous if not s.startswith("."))
-        if dossier != depart:
-            visibles.append(os.path.relpath(dossier, RACINE).replace(os.sep, "/"))
-    contenu["visibleRoots"] = visibles
-    return json.dumps(contenu, indent=2, ensure_ascii=False) + "\n"
-
-
 def cibles():
     """Chaque fichier généré et son contenu attendu."""
     for dossier in tous_les_dossiers():
@@ -733,12 +644,6 @@ def cibles():
     yield from vues()
     if os.path.exists(os.path.join(RACINE, "AGENTS.md")):
         yield os.path.join(RACINE, "AGENTS.md"), agents()
-    if os.path.isdir(os.path.join(RACINE, "interface", "config")):
-        yield os.path.join(RACINE, "interface", "config", "departments.json"), departements_interface()
-        yield os.path.join(RACINE, "interface", "snapshots", "routines.json"), routines_interface()
-        if os.path.exists(os.path.join(RACINE, "interface", "config", "workspace.json")):
-            yield os.path.join(RACINE, "interface", "config", "workspace.json"), espace_interface()
-        yield os.path.join(RACINE, "interface", "config", "apps.json"), apps_interface()
 
 
 def vues_en_trop(attendus):

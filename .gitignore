@@ -4,26 +4,35 @@ __pycache__/
 *.pyc
 .obsidian/workspace*.json
 
-# interface : ce que le kit écrit en marchant, et ses clés
-interface/data/*.json
-interface/data/*.jsonl
-# ce que refresh/ écrit pour chaque workspace ; la version vide reste dans interface/defaut/
-interface/assets/home-orb-mini.js
-interface/brain/_icons.js
-interface/brain/snapshot-expansions.js
-interface/brain/snapshot.js
-interface/data/arms-usage.js
-interface/data/snapshot.js
+# l'interface (le plugin plugins/interface/, 2026-12-18) : ce qu'elle écrit en marchant, et ses clés
+plugins/interface/data/*.json
+plugins/interface/data/*.jsonl
+# ce que refresh/ écrit pour chaque workspace ; la version vide reste dans plugins/interface/defaut/
+plugins/interface/assets/home-orb-mini.js
+plugins/interface/brain/_icons.js
+plugins/interface/brain/snapshot-expansions.js
+plugins/interface/brain/snapshot.js
+plugins/interface/data/arms-usage.js
+plugins/interface/data/snapshot.js
+plugins/interface/os-runs/
+plugins/interface/artifacts/_trash/
+plugins/interface/snapshots/calendar.json
+plugins/interface/snapshots/stats.json
+plugins/interface/snapshots/usage-log.jsonl
+plugins/interface/snapshots/mail-doutes.json
+plugins/interface/.google-creds.json
+plugins/interface/.google-calendar-token.json
+plugins/interface/node_modules/
+plugins/interface/package-lock.json
+# ce qu'elle tire de tes tableaux, refait à chaque démarrage (plugins/interface/lib/aios.cjs)
+plugins/interface/config/departments.json
+plugins/interface/config/apps.json
+plugins/interface/snapshots/routines.json
+# avant le 2026-12-18, l'interface vivait dans interface/ : ce qui reste de l'ancien dossier, avant plugins.py maj
+interface/data/
 interface/os-runs/
-interface/artifacts/_trash/
-interface/snapshots/calendar.json
-interface/snapshots/stats.json
-interface/snapshots/usage-log.jsonl
-interface/snapshots/mail-doutes.json
-interface/.google-creds.json
-interface/.google-calendar-token.json
 interface/node_modules/
-interface/package-lock.json
+interface/.google-*.json
 
 # vidéos et sons : jamais dans le dépôt, ils vont dans le dossier des fichiers lourds (FICHIERS_LOURDS dans .env)
 *.[mM][pP]4

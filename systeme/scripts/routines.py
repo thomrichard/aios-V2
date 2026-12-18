@@ -5,6 +5,11 @@ systeme/scripts/lancer.py, sans que tu aies une discussion ouverte.
 Usage : python3 systeme/scripts/routines.py installer <routine>... | --toutes
         python3 systeme/scripts/routines.py retirer <routine>... | --toutes
         python3 systeme/scripts/routines.py etat
+        python3 systeme/scripts/routines.py regler <routine> [--cron "<cron>"] [--etat <état>] [--plafond <texte>]
+                                                  [--niveau petit|moyen|grand]
+  regler    : réécrit l'horaire, l'état ou le plafond de la routine dans systeme/routines.md, et le niveau de sa
+              skill dans systeme/modeles.md. Rien d'autre ne change ; le planificateur ne relit pas le tableau :
+              après un nouvel horaire, réinstalle la routine. L'onglet Routines de l'interface passe par lui.
   <routine> : ce que lance lancer.py, sa skill (rangement) ou son nom en minuscules avec des tirets
               (« Validation de nuit » → validation-de-nuit). `etat` les liste.
   --toutes  : toutes les routines du tableau, sauf celles « en pause » ou « à la demande ».
@@ -95,27 +100,97 @@ def verifier(r):
     return None
 
 
-def changer_etat(nom, etat):
-    """Réécrit la case État de cette routine dans systeme/routines.md."""
-    with open(TABLEAU, encoding="utf-8") as f:
+def changer_cases(chemin, premiere, trouve, valeurs, ajout=None):
+    """Réécrit des cases d'une ligne du premier tableau de ce fichier dont la première colonne s'appelle premiere :
+    la ligne dont la première case vérifie trouve(case). valeurs : {colonne: texte}. Sans ligne trouvée, ajout (une
+    fonction des en-têtes qui rend les cases) ajoute une ligne au bout du tableau. Renvoie True si le fichier a changé."""
+    with open(chemin, encoding="utf-8", newline="") as f:
         lignes = f.read().split("\n")
-    entetes = None
+    entetes, derniere = None, -1
     for i, ligne in enumerate(lignes):
         if not ligne.startswith("|"):
             if entetes:
                 break
             continue
-        cases = ligne.strip().strip("|").split("|")
+        cases = ligne.rstrip("\r").strip().strip("|").split("|")
         if entetes is None:
-            if cases[0].strip() == "Routine":
+            if cases[0].strip() == premiere:
                 entetes = [c.strip() for c in cases]
             continue
-        if cases[0].strip() == nom and "État" in entetes:
-            cases[entetes.index("État")] = f" {etat} "
-            lignes[i] = "|" + "|".join(cases) + "|"
+        derniere = i
+        if set(cases[0].strip()) <= set("-: "):
+            continue
+        if trouve(cases[0].strip()):
+            if any(c not in entetes for c in valeurs):
+                return False
+            for c, v in valeurs.items():
+                cases[entetes.index(c)] = f" {v} "
+            lignes[i] = "|" + "|".join(cases) + "|" + ("\r" if ligne.endswith("\r") else "")
             break
-    with open(TABLEAU, "w", encoding="utf-8") as f:
+    else:
+        if not entetes or not ajout or derniere < 0:
+            return False
+        lignes.insert(derniere + 1, "| " + " | ".join(ajout(entetes)) + " |")
+    if entetes is None:
+        return False
+    temporaire = chemin + ".tmp"
+    with open(temporaire, "w", encoding="utf-8", newline="") as f:
         f.write("\n".join(lignes))
+    os.replace(temporaire, chemin)
+    return True
+
+
+def changer_etat(nom, etat):
+    """Réécrit la case État de cette routine dans systeme/routines.md."""
+    changer_cases(TABLEAU, "Routine", lambda c: c == nom, {"État": etat})
+
+
+ETATS = ("à construire", "en place", "en pause", "à la demande")
+NIVEAUX = ("petit", "moyen", "grand")
+MODELES = os.path.join(RACINE, "systeme", "modeles.md")
+
+
+def regler(args):
+    """routines.py regler <routine> [--cron …] [--etat …] [--plafond …] [--niveau …]"""
+    options, i, noms = {}, 0, []
+    while i < len(args):
+        if args[i] in ("--cron", "--etat", "--plafond", "--niveau") and i + 1 < len(args):
+            options[args[i][2:]] = args[i + 1].strip()
+            i += 2
+        else:
+            noms.append(args[i])
+            i += 1
+    if len(noms) != 1 or not options:
+        sys.exit("Usage : routines.py regler <routine> [--cron \"<cron>\"] [--etat <état>] [--plafond <texte>] [--niveau petit|moyen|grand]")
+    trouvees = [r for r in routines() if noms[0] in (r["nom"], r["id"])]
+    if not trouvees:
+        sys.exit(f"« {noms[0]} » n'est pas dans systeme/routines.md.")
+    r = trouvees[0]
+    if "cron" in options and not re.fullmatch(r"([0-9*/,-]+\s+){4}[0-9*/,-]+", options["cron"]):
+        sys.exit("Un horaire cron a cinq champs : minute, heure, jour, mois, jour de la semaine.")
+    if "etat" in options and options["etat"] not in ETATS:
+        sys.exit("État inconnu : " + ", ".join(ETATS) + ".")
+    if "plafond" in options and ("|" in options["plafond"] or "\n" in options["plafond"]):
+        sys.exit("Pas de « | » dans un plafond : il casserait le tableau.")
+    if "niveau" in options and (not r["skill"] or options["niveau"] not in NIVEAUX):
+        sys.exit("Le niveau va de petit à grand, et seulement pour une routine qui lance une skill.")
+    cases = {}
+    if "cron" in options:
+        cases["Cron"] = "`" + re.sub(r"\s+", " ", options["cron"]) + "`"
+    if "etat" in options:
+        cases["État"] = options["etat"]
+    if "plafond" in options:
+        cases["Plafond par semaine"] = options["plafond"] or "—"
+    if cases and not changer_cases(TABLEAU, "Routine", lambda c: c == r["nom"], cases):
+        sys.exit(f"La ligne de « {r['nom']} » (ou une de ses colonnes) est introuvable dans systeme/routines.md.")
+    if "niveau" in options:
+        niveau = options["niveau"]
+        ok = changer_cases(MODELES, "Skill", lambda c: c.strip("`") == r["skill"], {"Niveau": niveau},
+                           ajout=lambda cols: [r["skill"] if c == "Skill" else niveau if c == "Niveau" else "moyen" for c in cols])
+        if not ok:
+            sys.exit("Le tableau « Niveau de chaque skill » est introuvable dans systeme/modeles.md.")
+    print(f"{r['nom']} : " + ", ".join(f"{k} {v}" for k, v in options.items()) + ".")
+    return 0
 
 
 # ---------------------------- macOS ----------------------------
@@ -431,6 +506,8 @@ def main():
     action = args[0] if args else ""
     if action == "etat":
         return etat(prefixe)
+    if action == "regler":
+        return regler(args[1:])
     if action not in ("installer", "retirer"):
         print(__doc__)
         return 1
