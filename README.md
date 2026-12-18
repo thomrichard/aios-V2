@@ -45,7 +45,7 @@ Ses réglages à toi vivent dans `systeme/interface/os-config.json`. Ses nouvell
 
 Le socle garde le cœur. Le reste se branche au choix : chaque plugin vit dans son propre dépôt GitHub, listé dans `plugins/catalogue.json`, et ne se télécharge que quand tu le branches. Il suffit de dire à l'agent « branche le plugin <nom> » : il le pose dans `plugins/<nom>/` (`python3 systeme/scripts/plugins.py telecharger <nom>`), puis suit son `PLUGIN.md`. « Débranche le plugin <nom> » le range dans `archives/`. L'installation te les propose.
 
-- `projets` ([aios-plugin-projets](https://github.com/thomrichard/aios-plugin-projets)) : l'écran Projets de SM4RT, et « Tes projets » sur le Bureau. Tes projets eux-mêmes (les fiches de `projets/`) restent dans le socle.
+- `projets` ([aios-plugin-projets](https://github.com/thomrichard/aios-plugin-projets)) : la liste de tes projets dans SM4RT (un clic ouvre la fiche), et « Tes projets » sur le Bureau. Tes projets eux-mêmes (les fiches de `projets/`) restent dans le socle.
 - `okr` ([aios-plugin-okr](https://github.com/thomrichard/aios-plugin-okr)) : tes trois cibles de l'année, sous les yeux de l'agent, et tes OKR du trimestre, avec la skill `okr-grill`.
 - `pont` ([aios-plugin-pont](https://github.com/thomrichard/aios-plugin-pont)) : la navigation de SM4RT autour d'un cockpit 3D, qui peut devenir ton accueil.
 

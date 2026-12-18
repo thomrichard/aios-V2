@@ -12,11 +12,11 @@
     },
     {
       "nom": "projets",
-      "titre": "L'écran Projets",
-      "description": "Tes projets dans SM4RT : la liste, et pour chacun ses jalons, ses tâches, ses décisions, ses livrables, ses sources et son historique, à retoucher en un clic ; et « Tes projets » sur le Bureau. Il lit les fiches de projets/, que ton agent tient à jour : sans lui, ton AIOS gère tes projets pareil. Il demande l'interface.",
-      "poids": "90 Ko",
+      "titre": "La liste des projets",
+      "description": "Tes projets dans SM4RT : une ligne par projet, avec son statut et sa prochaine étape, et un clic ouvre sa fiche ; et « Tes projets » sur le Bureau. Il lit les fiches de projets/, que ton agent tient à jour : sans lui, ton AIOS gère tes projets pareil. Il demande l'interface.",
+      "poids": "20 Ko",
       "depot": "thomrichard/aios-plugin-projets",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "signes": [],
       "requiert": [
         "interface"
@@ -43,7 +43,7 @@
       "description": "La navigation de SM4RT autour d'un cockpit 3D : des murs d'écrans, un par onglet du menu, avec ses chiffres du moment. Un clic déplie l'écran en vraie page ; Jarvis s'appelle de partout avec « / ». Il peut devenir ton accueil.",
       "poids": "80 Ko",
       "depot": "thomrichard/aios-plugin-pont",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "signes": [],
       "requiert": [
         "interface"
