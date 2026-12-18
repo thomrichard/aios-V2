@@ -389,6 +389,9 @@ def reprendre_interface(cat, faits):
     if gardes:
         faits.append("interface : %d fichier(s) que tu avais changés ou ajoutés dans interface/ sont dans archives/interface/"
                      % len(gardes))
+    # dans le commit de la fusion : le plugin, tes réglages, ce qui est parti dans les archives
+    git("add", "--", *[c for c in ("plugins/interface", "systeme/interface", "archives/interface")
+                       if os.path.exists(os.path.join(RACINE, c))])
     if conflits:
         autres = en_conflit()
         faits.append("interface : %d conflit(s) de interface/ réglés ; " % len(conflits)
