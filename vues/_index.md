@@ -7,4 +7,4 @@ Une vue par type et par projet, générée depuis les en-têtes : tous les fichi
 | Vue | Ce qu'elle montre | Fichiers |
 |---|---|---|
 | [processus](../processus/_index.md) | Une suite de skills qui revient | 2 |
-| [tableau](tableau.md) | Une vue d'ensemble tenue à jour, comme les revenus | 2 |
+| [tableau](tableau.md) | Une vue d'ensemble tenue à jour, comme les revenus | 1 |
