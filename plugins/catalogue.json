@@ -40,7 +40,7 @@
     {
       "nom": "pont",
       "titre": "Le pont",
-      "description": "La navigation de SM4RT autour d'un cockpit 3D : des murs d'écrans, un par onglet du menu, avec ses chiffres du moment. Un clic déplie l'écran en vraie page ; Jarvis s'appelle de partout avec « / ». Il peut devenir ton accueil.",
+      "description": "La navigation de SM4RT autour d'un cockpit 3D : des murs d'écrans, un par onglet du menu, avec ses chiffres du moment. Un clic déplie l'écran en vraie page. Il peut devenir ton accueil.",
       "poids": "80 Ko",
       "depot": "thomrichard/aios-plugin-pont",
       "version": "1.0.3",
