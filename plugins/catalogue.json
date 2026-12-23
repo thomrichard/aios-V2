@@ -7,7 +7,7 @@
       "description": "SM4RT, l'interface de ton AIOS sur http://localhost:50000 : le Bureau, l'Outbox et « Valider », tes fichiers et leurs commentaires, les routines, les skills, les connecteurs, les réglages et le second cerveau en 3D. Ton AIOS marche sans elle ; elle te le montre. Proposée à l'installation, oui par défaut. Il faut Node.js 18 ou plus.",
       "poids": "4,1 Mo",
       "depot": "thomrichard/aios-plugin-interface",
-      "version": "1.2.1",
+      "version": "1.3.0",
       "signes": []
     },
     {
@@ -16,7 +16,7 @@
       "description": "Tes projets dans SM4RT : une ligne par projet, avec son statut et sa prochaine étape, et un clic ouvre sa fiche ; et « Tes projets » sur le Bureau. Il lit les fiches de projets/, que ton agent tient à jour : sans lui, ton AIOS gère tes projets pareil. Il demande l'interface.",
       "poids": "20 Ko",
       "depot": "thomrichard/aios-plugin-projets",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "signes": [],
       "requiert": [
         "interface"
@@ -43,7 +43,7 @@
       "description": "La navigation de SM4RT autour d'un cockpit 3D : des murs d'écrans, un par onglet du menu, avec ses chiffres du moment. Un clic déplie l'écran en vraie page. Il peut devenir ton accueil.",
       "poids": "80 Ko",
       "depot": "thomrichard/aios-plugin-pont",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "signes": [],
       "requiert": [
         "interface"
