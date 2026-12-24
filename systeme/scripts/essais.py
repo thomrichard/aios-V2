@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import warnings
 
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROUTINES = os.path.join("systeme", "routines.md")
@@ -125,6 +126,23 @@ def essais_premiere_sauvegarde(copie, base):
         essai("sauvegarde : la deuxième nuit ajoute un seul enregistrement", code == 0 and envoyes(vide) == avant + 1, sortie)
     finally:
         git(copie, "remote", "set-url", "prive", os.path.join(base, "prive.git"))
+
+
+def essais_syntaxe(copie):
+    """Les scripts du socle doivent se compiler sans SyntaxWarning (Python 3.12+)."""
+    mauvais = []
+    dossier = os.path.join(copie, "systeme", "scripts")
+    for nom in sorted(os.listdir(dossier)):
+        if not nom.endswith(".py"):
+            continue
+        with open(os.path.join(dossier, nom), encoding="utf-8") as f:
+            code = f.read()
+        with warnings.catch_warnings(record=True) as vus:
+            warnings.simplefilter("always", SyntaxWarning)
+            compile(code, nom, "exec")
+        for v in vus:
+            mauvais.append(f"{nom}:{v.lineno}: {v.message}")
+    essai("syntaxe : les scripts Python du socle se compilent sans SyntaxWarning", not mauvais, " ; ".join(mauvais))
 
 
 def essais_sauvegarde(copie, prive):
@@ -285,6 +303,7 @@ def main():
     try:
         copie, prive = copier(base)
         preparer_routines(copie)
+        essais_syntaxe(copie)
         essais_sauvegarde(copie, prive)
         essais_premiere_sauvegarde(copie, base)
         essais_journal(copie)
