@@ -29,6 +29,7 @@ import platform
 import plistlib
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -193,6 +194,49 @@ def regler(args):
     return 0
 
 
+# ---------------------------- le PATH des routines ----------------------------
+
+# Le planificateur part avec un PATH minimal : la routine garde le tien, pour que lancer.py trouve claude, git et node.
+# Sans les dossiers que la session d'un agent y ajoute : ils disparaissent avec elle, et leur nom change à chaque fois.
+BASE_PATH = ("/usr/local/bin", "/usr/bin", "/bin", "/usr/local/sbin", "/usr/sbin", "/sbin")
+OUTILS = ("claude", "codex", "gemini", "git", "node", "python3", "gh")
+LIGNE_CRON_MAX = 900  # cron refuse une commande de plus de 1 000 caractères environ (« command too long »)
+
+
+def passager(dossier):
+    """Vrai pour un dossier qui ne vit que le temps d'une session : le temporaire, ceux des agents, ceux de fnm."""
+    d = os.path.join(os.path.normpath(dossier), "")
+    maison = os.path.join(os.path.expanduser("~"), "")
+    if d.startswith(maison + ".claude" + os.sep):
+        return not d.startswith(os.path.join(maison, ".claude", "local", ""))  # une ancienne installation de claude
+    debuts = ["/tmp/", "/private/tmp/", "/var/tmp/", "/var/folders/", "/private/var/folders/", "/run/user/",
+              os.path.join(maison, ".codex", "tmp", ""), os.path.join(maison, ".gemini", "tmp", ""),
+              os.path.join(tempfile.gettempdir(), "")]
+    return d.startswith(tuple(debuts)) or os.sep + "fnm_multishells" + os.sep in d
+
+
+def dossiers_path():
+    """Les dossiers de ton PATH qui existent et qui durent, dans leur ordre, puis ceux du système."""
+    out = []
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        if d and passager(d):
+            d = os.path.realpath(d)  # fnm : le dossier de la session est un lien vers la vraie installation
+        if os.path.isabs(d) and "%" not in d and os.path.isdir(d) and not passager(d):
+            out.append(os.path.normpath(d))
+    return list(dict.fromkeys(out + [d for d in BASE_PATH if os.path.isdir(d)]))
+
+
+def path_routine():
+    return os.pathsep.join(dossiers_path())
+
+
+def path_court():
+    """Seulement les dossiers des outils dont une routine se sert, et ceux du système."""
+    tous = dossiers_path()
+    trouves = {os.path.dirname(t) for t in (shutil.which(o, path=os.pathsep.join(tous)) for o in OUTILS) if t}
+    return os.pathsep.join(d for d in tous if d in trouves or d in BASE_PATH)
+
+
 # ---------------------------- macOS ----------------------------
 
 def plist(prefixe, r):
@@ -223,8 +267,7 @@ def installer_mac(prefixe, r, essai):
         "StartCalendarInterval": calendrier(r["cron"]),
         "StandardOutPath": journal,
         "StandardErrorPath": journal,
-        # launchd part avec un PATH minimal : on garde le tien, pour que lancer.py trouve claude, git et node.
-        "EnvironmentVariables": {"PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin")},
+        "EnvironmentVariables": {"PATH": path_routine()},
     })
     if essai:
         print(f"Écrirait {chemin} :\n{contenu.decode()}")
@@ -268,14 +311,19 @@ def crontab():
 
 
 def ecrire_crontab(lignes):
-    subprocess.run(["crontab", "-"], input="\n".join(lignes) + "\n", text=True, check=True)
+    fait = subprocess.run(["crontab", "-"], input="\n".join(lignes) + "\n", text=True, capture_output=True)
+    if fait.returncode:
+        raise ValueError(f"cron a refusé : {(fait.stderr or fait.stdout).strip()}")
 
 
 def ligne_cron(prefixe, r):
     journal = os.path.expanduser(f"~/.local/state/sm4rt/{'' if prefixe == 'com.sm4rt' else prefixe + '.'}{r['id']}.log")
-    commande = (f"cd {shlex.quote(RACINE)} && PATH={shlex.quote(os.environ.get('PATH', '/usr/bin:/bin'))} "
-                f"{shlex.quote(sys.executable)} {shlex.quote(LANCER)} {r['id']} >> {shlex.quote(journal)} 2>&1")
-    return f"{r['cron']} {commande} # {prefixe}.{r['id']}"
+
+    def ligne(chemins):
+        return (f"{r['cron']} cd {shlex.quote(RACINE)} && PATH={shlex.quote(chemins)} "
+                f"{shlex.quote(sys.executable)} {shlex.quote(LANCER)} {r['id']} >> {shlex.quote(journal)} 2>&1 # {prefixe}.{r['id']}")
+    entiere = ligne(path_routine())
+    return entiere if len(entiere.encode()) <= LIGNE_CRON_MAX else ligne(path_court())
 
 
 def autre_aios_linux(prefixe, r):
@@ -511,7 +559,7 @@ def main():
     if action not in ("installer", "retirer"):
         print(__doc__)
         return 1
-    installer, retirer, _ = FONCTIONS[systeme()]
+    installer, retirer, en_place = FONCTIONS[systeme()]
     code = 0
     for r in choisir(noms, toutes):
         if action == "installer":
@@ -527,6 +575,12 @@ def main():
                 code = 1
                 continue
             if not essai:
+                # le tableau ne dit « en place » que si le planificateur la montre vraiment
+                vu = en_place(prefixe, r)
+                if vu != "en place":
+                    print(f"{r['nom']} : pas installée, le planificateur ne la montre pas ({vu}).")
+                    code = 1
+                    continue
                 changer_etat(r["nom"], "en place")
                 print(f"{r['nom']} : en place ({r['cron']}).")
         else:
