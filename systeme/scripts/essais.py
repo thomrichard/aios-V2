@@ -145,6 +145,61 @@ def essais_syntaxe(copie):
     essai("syntaxe : les scripts Python du socle se compilent sans SyntaxWarning", not mauvais, " ; ".join(mauvais))
 
 
+# un faux « crontab » : comme le vrai, il refuse une ligne trop longue ; avec CRON_MUET, il dit oui et n'écrit rien
+FAUX_CRONTAB = """#!/bin/sh
+if [ "$1" = "-l" ]; then [ -f "$CRON_ESSAI" ] && cat "$CRON_ESSAI"; exit; fi
+cat > "$CRON_ESSAI.nouveau"
+if awk 'length($0) > 1000 { trop = 1 } END { exit !trop }' "$CRON_ESSAI.nouveau"; then
+  echo '"-":1: command too long' >&2; exit 1
+fi
+[ -n "$CRON_MUET" ] || mv "$CRON_ESSAI.nouveau" "$CRON_ESSAI"
+"""
+
+
+def essais_routines(copie, base):
+    """L'installation sous Linux, avec un faux crontab : un PATH de session trop long, et un planificateur qui ne fait rien."""
+    if os.name == "nt":
+        return
+    outils, maison = os.path.join(base, "outils"), os.path.join(base, "maison")
+    longs = [os.path.join(maison, "outils-" + "x" * 80 + str(i)) for i in range(30)]
+    session = os.path.join(maison, ".claude", "rm-guard", "abc")
+    for d in (outils, session, *longs):
+        os.makedirs(d, exist_ok=True)
+    faux = os.path.join(outils, "crontab")
+    with open(faux, "w", encoding="utf-8") as f:
+        f.write(FAUX_CRONTAB)
+    os.chmod(faux, 0o755)
+    cron = os.path.join(base, "crontab.txt")
+    # dossier temporaire ailleurs : les faux dossiers de l'essai vivent dans le vrai, et seraient écartés pour ça
+    ici = ("import sys, tempfile, platform; sys.path.insert(0, 'systeme/scripts'); platform.system = lambda: 'Linux'; "
+           "import routines; vrai = routines.passager; maison = sys.argv.pop(1); "
+           "routines.passager = lambda d: vrai(d) if not d.startswith(maison) or '.claude' in d else False; "
+           "sys.exit(routines.main())")
+
+    def poser(chemins, **plus):
+        env = {**os.environ, "HOME": maison, "CRON_ESSAI": cron, "PATH": os.pathsep.join([outils, *chemins, "/usr/bin", "/bin"]), **plus}
+        return lancer([sys.executable, "-c", ici, maison, "installer", "sauvegarde-de-nuit"], copie, env=env)
+
+    def lignes():
+        if not os.path.exists(cron):
+            return []
+        with open(cron, encoding="utf-8") as f:
+            return f.read().splitlines()
+
+    script(copie, "routines.py", "regler", "sauvegarde-de-nuit", "--etat", "à construire")
+    code, sortie = poser([session], CRON_MUET="1")
+    with open(os.path.join(copie, ROUTINES), encoding="utf-8") as f:
+        ligne = next(l for l in f if "sauvegarde" in l.lower() and l.startswith("|"))
+    essai("routines : pas « en place » quand le planificateur ne la montre pas", code == 1 and "| en place |" not in ligne, sortie)
+    code, sortie = poser([session, longs[0]])
+    l = "".join(lignes())
+    essai("routines : le PATH garde tes dossiers, sans ceux de la session de l'agent",
+          code == 0 and longs[0] in l and "rm-guard" not in l, sortie + l)
+    code, sortie = poser([session, *longs])
+    essai("routines : un PATH trop long pour cron est raccourci, et la routine s'installe",
+          code == 0 and len(lignes()) == 1 and len(lignes()[0]) < 1000 and "/usr/bin" in lignes()[0], sortie)
+
+
 def essais_sauvegarde(copie, prive):
     code, sortie = script(copie, "verifier.py")
     essai("le vérificateur passe sur la copie", code == 0, sortie)
@@ -304,6 +359,7 @@ def main():
         copie, prive = copier(base)
         preparer_routines(copie)
         essais_syntaxe(copie)
+        essais_routines(copie, base)
         essais_sauvegarde(copie, prive)
         essais_premiere_sauvegarde(copie, base)
         essais_journal(copie)
