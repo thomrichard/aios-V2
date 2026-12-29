@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Met en place les routines de systeme/routines.md : chacune part à l'heure de sa colonne Cron, par
+r"""Met en place les routines de systeme/routines.md : chacune part à l'heure de sa colonne Cron, par
 systeme/scripts/lancer.py, sans que tu aies une discussion ouverte.
 
 Usage : python3 systeme/scripts/routines.py installer <routine>... | --toutes
