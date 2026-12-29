@@ -24,6 +24,10 @@ comprend tous). Sans réseau vers l'API de GitHub, celle du catalogue. Ce que le
 (la liste « garder » de l'en-tête de son PLUGIN.md) passe d'une version à l'autre.
   ranger       : le dernier geste de « Débrancher » : plugins/<nom>/ part dans archives/plugins/<nom>/.
 
+Tes plugins à toi : plugins/catalogue-perso.json, même forme que le catalogue du socle, que le socle ne livre
+pas et n'écrase jamais. Avec "prive": true, le dépôt est privé : tout passe par la CLI de GitHub (gh),
+connectée à un compte qui y a accès ; aucun jeton n'est lu ni écrit ici.
+
 Un plugin est branché quand plugins/<nom>/VERSION existe. Une version remplacée reste dans
 l'historique Git de ta sauvegarde.
 """
@@ -42,13 +46,26 @@ import urllib.request
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PLUGINS = os.path.join(RACINE, "plugins")
 CATALOGUE = os.path.join(PLUGINS, "catalogue.json")
+CATALOGUE_PERSO = os.path.join(PLUGINS, "catalogue-perso.json")
 ARCHIVES = os.path.join(RACINE, "archives", "plugins")
 NOM = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+DEPOT = re.compile(r"^[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*$")
 
 
 def catalogue():
+    """Les plugins du socle, puis les tiens (plugins/catalogue-perso.json, s'il existe). À nom égal, le socle gagne."""
     with open(CATALOGUE, encoding="utf-8") as f:
-        return {p["nom"]: p for p in json.load(f)["plugins"]}
+        cat = {p["nom"]: p for p in json.load(f)["plugins"]}
+    if os.path.isfile(CATALOGUE_PERSO):
+        try:
+            with open(CATALOGUE_PERSO, encoding="utf-8") as f:
+                for p in json.load(f)["plugins"]:
+                    if not NOM.match(p["nom"]) or not DEPOT.match(p["depot"]) or not p["version"]:
+                        raise ValueError("nom, depot ou version invalide")
+                    cat.setdefault(p["nom"], p)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            print("plugins/catalogue-perso.json est illisible (%s) : tes plugins à toi sont ignorés." % e, file=sys.stderr)
+    return cat
 
 
 def contrat_aios():
@@ -94,7 +111,7 @@ def version_compatible(p):
     la version du catalogue si GitHub ne répond pas ; (None, raison) si aucune ne le comprend."""
     contrat = contrat_aios()
     try:
-        tags = json.loads(recuperer("https://api.github.com/repos/%s/tags?per_page=100" % p["depot"], silencieux=True))
+        tags = json.loads(lire_depot(p, "tags"))
         versions = sorted({t["name"][1:] for t in tags if re.fullmatch(r"v\d+(\.\d+)*", t.get("name", ""))},
                           key=version_de, reverse=True)
     except Exception:  # noqa: BLE001
@@ -103,7 +120,7 @@ def version_compatible(p):
         return p["version"], None
     for v in versions:
         try:
-            texte = recuperer("https://raw.githubusercontent.com/%s/v%s/PLUGIN.md" % (p["depot"], v), silencieux=True)
+            texte = lire_depot(p, "PLUGIN.md", v)
         except Exception:  # noqa: BLE001
             continue
         if comprend(entete_plugin(texte.decode("utf-8", "replace")), contrat):
@@ -144,6 +161,35 @@ def recuperer(url, silencieux=False):
             raise SystemExit("Téléchargement impossible : %s (%s)" % (url, e))
 
 
+def par_gh(chemin, *options):
+    """Une lecture de l'API de GitHub par la CLI gh, avec le compte qui y est connecté."""
+    return subprocess.run(["gh", "api", *options, chemin], check=True, capture_output=True, timeout=120).stdout
+
+
+def lire_depot(p, quoi, version=None):
+    """Les octets de quoi (« tags » ou « PLUGIN.md ») dans le dépôt de p ; par gh si le dépôt est privé."""
+    if p.get("prive"):
+        if quoi == "tags":
+            return par_gh("repos/%s/tags?per_page=100" % p["depot"])
+        return par_gh("repos/%s/contents/%s?ref=v%s" % (p["depot"], quoi, version), "-H", "Accept: application/vnd.github.raw")
+    if quoi == "tags":
+        return recuperer("https://api.github.com/repos/%s/tags?per_page=100" % p["depot"], silencieux=True)
+    return recuperer("https://raw.githubusercontent.com/%s/v%s/%s" % (p["depot"], version, quoi), silencieux=True)
+
+
+def lire_archive(p, version):
+    """L'archive de cette version ; par gh si le dépôt est privé."""
+    if not p.get("prive"):
+        return recuperer(archive_url(p, version))
+    try:
+        return par_gh("repos/%s/tarball/refs/tags/v%s" % (p["depot"], version))
+    except FileNotFoundError:
+        raise SystemExit("%s est dans un dépôt privé : il faut la CLI de GitHub (gh), installée et connectée (gh auth login)." % p["nom"])
+    except Exception:  # noqa: BLE001
+        raise SystemExit("%s est dans un dépôt privé (%s), et GitHub ne l'ouvre pas : vérifie ton compte avec « gh auth status »."
+                         % (p["nom"], p["depot"]))
+
+
 def extraire(octets, dest):
     """Extrait l'archive dans dest, sans son dossier de tête ; refuse tout chemin qui sortirait de dest."""
     with tarfile.open(fileobj=io.BytesIO(octets), mode="r:gz") as tar:
@@ -169,7 +215,7 @@ def poser(p, version=None, depuis=None):
     trouve. Ce que la nouvelle version dit de garder (« garder » dans l'en-tête de son PLUGIN.md : ce que le plugin
     écrit en marchant) passe de l'ancien dossier (ou de depuis) au nouveau."""
     nom, version = p["nom"], version or p["version"]
-    octets = recuperer(archive_url(p, version))
+    octets = lire_archive(p, version)
     os.makedirs(PLUGINS, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix="plugin-" + nom + "-", dir=PLUGINS)
     try:
@@ -280,7 +326,7 @@ def cmd_liste():
             etat = "ancien dossier du socle, sans VERSION (plugins.py maj le reprend)"
         else:
             etat = "pas branché"
-        print("- %s · %s · %s · %s, version %s\n  %s" % (nom, p.get("titre", nom), etat, p.get("poids", "?"),
+        print("- %s · %s%s · %s · %s, version %s\n  %s" % (nom, p.get("titre", nom), " (privé)" if p.get("prive") else "", etat, p.get("poids", "?"),
                                                     p["version"], p.get("description", "")))
 
 
@@ -292,7 +338,7 @@ def manque(p):
 def cmd_telecharger(nom):
     cat = catalogue()
     if nom not in cat:
-        raise SystemExit("« %s » n'est pas dans plugins/catalogue.json. Plugins : %s" % (nom, ", ".join(cat)))
+        raise SystemExit("« %s » n'est ni dans plugins/catalogue.json, ni dans plugins/catalogue-perso.json. Plugins : %s" % (nom, ", ".join(cat)))
     p = cat[nom]
     besoin = manque(p)
     if besoin:
@@ -442,7 +488,7 @@ def reprendre_interface(cat, faits):
 def cmd_maj(seul=None):
     faits, cat = [], catalogue()
     if seul and seul not in cat:
-        raise SystemExit("« %s » n'est pas dans plugins/catalogue.json. Plugins : %s" % (seul, ", ".join(cat)))
+        raise SystemExit("« %s » n'est ni dans plugins/catalogue.json, ni dans plugins/catalogue-perso.json. Plugins : %s" % (seul, ", ".join(cat)))
     avant = {nom: version_branchee(nom) for nom in cat}
     if seul in (None, "interface"):
         reprendre_interface(cat, faits)
