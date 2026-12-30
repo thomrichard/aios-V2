@@ -81,7 +81,7 @@ flowchart LR
     Veille([Routines de capture]) -- "ce qu'elles trouvent dehors" --> Inbox
     Inbox --> Nuit{{Rangement de nuit, 2 h}}
     Nuit -- "range à sa place" --> Domaines[domaines/, savoir/, projets/…]
-    Nuit -- "écrit" --> Bureau[bureau/]
+    Nuit -- "écrit" --> Bureau([Le bureau, une vue])
     Bureau -- "point du jour, questions" --> Toi
     Domaines -. "un livrable à valider s'y affiche" .-> Outbox[outbox/]
     Outbox -- "ce qui part" --> Toi
@@ -301,21 +301,52 @@ Sur Mac, une routine de nuit ne part que si le Mac est éveillé ; sinon, elle p
 Il y en a deux sortes :
 
 - **avec IA** : un prompt qui appelle une skill, quand il y a quelque chose à juger. *Exemple : le rangement de nuit.*
-- **directe** : une simple commande, sans IA, quand il n'y a rien à juger. *Exemple : mettre à jour les fiches de ses vidéos YouTube deux fois par semaine.*
+- **directe** : une simple commande, sans IA, quand il n'y a rien à juger. *Exemple : la sauvegarde de nuit.*
 
 Une routine **active** te remet quelque chose à lire (le point du jour). Une routine **passive** ne remonte dans le point du jour que ce qui mérite ton attention. Les passives tournent à 1 h, pour que le point du jour de 2 h reprenne leurs résultats. Chaque routine a un plafond.
 
 *Exemple : le rangement de nuit range au plus 20 éléments par nuit. Au-delà, il range les plus anciens d'abord et laisse le reste à la nuit suivante. Personne ne surveille la nuit : une veille qui dépose 300 fichiers, ou une boucle, ne doit pas tout consommer. Et le quota de ton abonnement sert aussi le matin.*
 
-La **sauvegarde de nuit** est une routine directe, sans IA, qui tourne à 3 h, après le rangement. Elle enregistre dans Git le travail du jour et l'envoie vers `prive`, ton dépôt privé, jamais vers `socle`. La mettre en place vaut accord pour cet envoi.
+La **sauvegarde de nuit** est une routine directe, sans IA, qui tourne à 3 h, après le rangement. Elle enregistre dans Git le travail du jour et l'envoie vers `prive`, ton dépôt privé, jamais vers `socle`. La mettre en place vaut accord pour cet envoi. Sans dépôt privé, elle enregistre sur ta machine seulement : tu gardes l'historique de ton travail, mais pas de copie si l'ordinateur lâche.
 
-La liste est dans `systeme/routines.md`. Aujourd'hui, la skill du rangement de nuit existe ; elle reste à brancher sur le planificateur de chacun. La sauvegarde de nuit est prête dans ce tableau, à brancher de la même façon. La veille, l'audit mensuel et les fiches YouTube y figurent comme exemples, encore à construire.
+La liste est dans `systeme/routines.md`. Le socle en apporte six :
+
+| Routine | Quand | Ce qu'elle fait |
+|---|---|---|
+| Validation de nuit | 1 h | valide seule ce qui attend dans l'Outbox depuis plus de 3 jours, marqué « non lu » |
+| Points ouverts | 1 h 30 | regroupe la prochaine étape de chaque projet et les alertes qui durent |
+| Rangement de nuit | 2 h | vide l'inbox et écrit le point du jour (la seule avec IA) |
+| Sauvegarde de nuit | 3 h | enregistre le travail du jour, et l'envoie vers ton dépôt privé si tu en as un |
+| Synchro serveur | 4 h 20 | sur un serveur seulement : récupère ce que l'ordinateur a envoyé |
+| Alerte des routines | 8 h 15 | te prévient si une routine a échoué ou n'a pas tourné |
+
+Aucune ne tourne tant que tu n'as pas dit oui. L'installation te les propose ; plus tard, `python3 systeme/scripts/routines.py installer <routine>` en allume une, `etat` dit ce qui tourne, `retirer` l'arrête. Ce tableau accueille aussi les tiennes : une veille, un relevé de chiffres…
+
+### Mettre à jour son AIOS
+
+Tu dis « mets à jour mon AIOS ». L'agent lance `bash systeme/scripts/synchro.sh maj`, qui enregistre d'abord ton travail, fusionne la nouvelle version du socle avec tes réglages, met à jour les plugins branchés, puis vérifie. Si toi et le socle avez changé la même ligne, rien ne bouge : la commande nomme le fichier, et l'agent règle ça avec toi.
+
+### Les plugins
+
+Le socle garde le cœur ; le reste est un plugin, qu'on branche ou non (« branche le plugin interface »). Chacun vit dans son propre dépôt et ne se télécharge que si tu le demandes. Il y en a quatre : `interface` (SM4RT, ci-dessous), `projets` (la liste de tes projets dans SM4RT), `okr` (tes objectifs du trimestre) et `pont` (SM4RT en cockpit 3D).
 
 ### L'interface SM4RT
 
-`interface/` contient SM4RT, une page locale tirée de l'Agentic OS v2 de Jay E | RoboNuggets (licence MIT), traduite en français et branchée sur le workspace. Elle s'ouvre à l'adresse `http://localhost:50000` et peut rester allumée en permanence.
+SM4RT est une page locale, tirée de l'Agentic OS v2 de Jay E | RoboNuggets (licence MIT) et branchée sur le workspace. C'est un plugin, proposé à l'installation ; il lui faut Node.js. Elle s'ouvre à l'adresse `http://localhost:50000` et peut rester allumée en permanence. Ton AIOS marche sans elle : elle te le montre.
 
-On y trouve une page d'accueil, un « second cerveau » qui montre tout le workspace en 3D, et des vues Routines et Applications. Rien ne s'y écrit à la main : ses domaines, ses routines et ses applications sont recopiés depuis les réglages du workspace. Les changements faits au kit d'origine sont listés dans `interface/MODIFS.md`.
+| Onglet | Ce qu'on y fait |
+|---|---|
+| Bureau (l'accueil) | voir ce qui t'attend : fiches à valider, questions, commentaires ; tes projets, ce qui est en chantier, ce qui s'est fait |
+| Second cerveau | parcourir tout le workspace, en Galaxie, en Bulles ou en Disque |
+| Skills | le catalogue des skills et leur entretien |
+| Connecteurs | tes outils branchés, leur usage, et ceux à retester |
+| Routines | leur santé, leur coût, leur planning et leurs réglages |
+| Fichiers | lire, retoucher et commenter un fichier |
+| Outbox | les fichiers à valider, et le bouton « Valider » |
+| Projets (plugin `projets`) | une ligne par projet : son statut et sa prochaine étape |
+| Réglages | les couleurs, les domaines, les types, les statuts, les champs, les familles de skills |
+
+Ses domaines, ses routines et ses connecteurs viennent des fichiers du workspace : rien n'est recopié à la main. Le détail de chaque onglet est dans `plugins/interface/ONGLETS.md`.
 
 #### L'onglet Fichiers : lire et retoucher un fichier
 
@@ -325,34 +356,15 @@ L'onglet « Fichiers » est un éditeur des fichiers du workspace. On l'ouvre au
 - **À droite**, le fichier : en aperçu mis en forme (l'en-tête s'affiche comme une carte), en Markdown coloré, ou les deux côte à côte, qui défilent ensemble. On coche une tâche directement dans l'aperçu. Dans un fichier en lecture seule, un double clic place le curseur sur la bonne ligne du Markdown.
 - **On écrit directement dans l'aperçu**, sans connaître la syntaxe. Une barre en haut donne : Texte, T1, T2, T3, gras, italique, lien, liste, liste numérotée, tâche, citation, et « Markdown ↗ », qui montre le passage dans le texte brut. Les habitudes du Markdown marchent aussi en tapant : « # », « ## », « ### », « - », « 1. », « > » ou « [] », puis espace. Entrée sur une tâche en crée une nouvelle ; Tab décale une liste ; ⌘ K fait un lien ; un texte collé arrive sans mise en forme. Un clic sur un lien place le curseur ; ⌘ clic ou Ctrl clic l'ouvre. L'en-tête, lui, reste une carte : il se modifie dans le Markdown. *Seuls les passages touchés sont réécrits en Markdown ; le reste du fichier revient au caractère près. Un mot changé ne réécrit pas tout le fichier.*
 - **Enregistrer** (le bouton, ou ⌘ S, ou Ctrl S) met la date du jour dans le champ `maj` et relance `index.py` : les index et les vues suivent tout de suite.
-- **Les garde-fous.** L'éditeur n'ouvre rien hors du workspace, rien de caché, rien dans `interface/`, rien qui ressemble à un secret. Les fichiers générés (`_index.md`, `vues/`, `outbox/index.html`) et ceux qui ne sont pas en UTF-8 sont en lecture seule. Si un agent ou une routine change le fichier pendant que tu l'as ouvert, il se recharge seul quand tu n'as rien modifié ; sinon, l'enregistrement te demande quelle version garder.
+- **Les garde-fous.** L'éditeur n'ouvre rien hors du workspace, rien de caché, rien qui ressemble à un secret. Les fichiers générés (`_index.md`, `vues/`, `outbox/index.html`) et ceux qui ne sont pas en UTF-8 sont en lecture seule. Si un agent ou une routine change le fichier pendant que tu l'as ouvert, il se recharge seul quand tu n'as rien modifié ; sinon, l'enregistrement te demande quelle version garder.
 
-Dans le second cerveau, le bouton « Modifier » de la visionneuse ouvre le fichier dans cet onglet. L'éditeur ne crée, ne renomme et ne supprime aucun fichier : ranger reste le travail de `classer` et du rangement de nuit.
+**Les commentaires.** Surligne un passage, puis « Commenter » : ta remarque attend dans `systeme/bureau/commentaires.json`, sans toucher au texte. « Envoyer à l'agent » prépare la demande à coller dans la discussion.
 
-#### L'onglet Projets : un projet à l'usage
+L'éditeur ne crée, ne renomme et ne supprime aucun fichier : ranger reste le travail de `classer` et du rangement de nuit.
 
-L'onglet « Projets » montre chaque projet de `projets/`. On l'ouvre aussi seul, à l'adresse `http://localhost:50000/projets/`. À gauche, la liste des projets, les vivants d'abord. À droite, le projet choisi, en deux vues du même fichier :
+#### L'onglet Projets : une ligne par projet
 
-- **Atelier**, pour travailler. En haut, quatre tuiles : l'avancement, l'échéance, les tâches, les livrables à valider. Puis la frise des jalons : ceux qui ont une date sur la ligne du temps, les autres à part, qu'on date d'un clic. Puis trois colonnes : ce qui entre (les sources, l'inbox, les fichiers du projet), ce qui se fait (la prochaine étape, les tâches, les décisions), ce qui sort (les livrables, avec leur état et un aperçu).
-- **Fiche**, pour relire. Les parties du fichier, avec ce qui a changé depuis ta dernière lecture surligné. Ton navigateur garde le texte tel que tu l'as lu, et le compare au texte actuel : tes propres gestes ne s'allument pas, et ça marche même sans Git. À côté, le fil du projet : son historique dans Git et ses lignes du journal, avec un trait « Tu t'es arrêté ici ». Le trait avance quand tu quittes le projet, ou avec « Tout est lu ».
-
-Chaque geste réécrit une seule ligne de la fiche, avec les mêmes garde-fous que l'onglet Fichiers : cocher une tâche, dater ou avancer un jalon, noter une décision, changer l'état d'un livrable, ajouter une source ou un livrable, changer le statut, l'échéance ou la prochaine étape.
-
-La fiche d'un projet a donc de nouvelles parties :
-
-- **Jalons** : les grandes étapes, par exemple `- [ ] Tournage · 40 % · 2026-12-01`. Le pourcentage et la date sont facultatifs : un jalon peut attendre sa date. `[x]` quand il est atteint. Un jalon peut avoir ses tâches, écrites en retrait dessous :
-
-  ```
-  - [ ] Tournage · 2026-12-01
-    - [x] Écrire le script
-    - [ ] Réserver le studio
-  ```
-
-  Son avancement se calcule alors avec elles (ici, 50 %), et le pourcentage écrit à la main ne sert plus. Ces tâches restent de simples cases à cocher, sans statut. Elles s'affichent dans l'Atelier, avec le nom de leur jalon, dans la Fiche, sous « Jalon · Tournage », et dans la petite fenêtre qui s'ouvre d'un clic sur le jalon, où l'on en coche et en ajoute.
-- **Livrables** : ce que le projet produit, par exemple `- [Le devis](../domaines/clients/devis.md) · à valider` (le chemin part de `projets/`, où vit la fiche). Un livrable est un fichier, qui reste rangé dans son domaine, ou un lien, comme une vidéo en ligne. Ses états : à venir, en cours, à valider, livré.
-- **Sources** : ce qui nourrit le projet.
-
-L'apparence se règle dans l'onglet : nuit, jour ou auto, et quatre couleurs (turquoise, braise, glacier, violet). Tout le style tient dans quelques variables, en haut de `interface/assets/theme.css`, partagé par les onglets Projets et Skills : pour habiller son AIOS, on change ces valeurs, et le reste suit.
+Avec le plugin `projets`, l'onglet montre chaque fiche de `projets/` : son titre, sa description, son statut et sa prochaine étape. Un filtre garde ceux en cours ou les montre tous ; un clic ouvre la fiche, où elle se lit et se modifie. C'est ton agent qui tient ces fiches à jour. Sans le plugin, tes projets marchent pareil, dans `projets/` et dans `AGENTS.md`.
 
 #### L'onglet Skills : le catalogue et l'entretien
 
@@ -367,21 +379,7 @@ L'onglet « Skills » (aussi seul, à l'adresse `http://localhost:50000/competen
 
 Sans usage mesuré, la page le dit, sans rien estimer.
 
-**Les familles.** Une famille regroupe les skills qui servent à la même chose. Le socle en a cinq : Décider (`align`, `burst`, `devil`, `grill-me`), Ranger (`classer`, `fiche`, `idees`, `rangement`), Sessions (`bilan`, `fermer`, `reprendre`, `calibrate`, `note`), Créer (`humanizer`, `surprise-me`) et Système (`installation`, `personalise`, `search-connectors`). La liste se règle dans `systeme/metadonnees.md`, et chaque skill écrit la sienne dans l'en-tête de son `SKILL.md`. Le vérificateur signale une skill sans famille, ou avec une famille inconnue.
-
-#### Le widget e-mails : un tri qui apprend
-
-Le widget e-mails de l'accueil résume les dernières 24 heures de la boîte Gmail : un total, les messages qui ont besoin de toi, et une répartition (partenariats, coaching, perso, autre). Il lit la boîte avec la CLI `gws`, et rien ne s'allume tant que `"email": { "enabled": true }` n'est pas mis dans `systeme/interface/os-config.json`. Le détail du branchement est dans `plugins/interface/WIRING.md`.
-
-Ce qui le rend utile, c'est qu'il apprend. Trois niveaux, dans cet ordre :
-
-1. **Le carnet** (`systeme/mail-apprentissage.md`, créé au premier clic) : des règles que tu as données, sur une adresse exacte, un domaine ou un mot de l'objet. Une règle du carnet gagne toujours.
-2. **Les mots-clés** de `os-config.json` (`partnerHints`, `leadHints`) : ils classent ce que le carnet ne connaît pas.
-3. **Le doute.** Ce que rien ne classe devient une question, au lieu d'être rangé au hasard. Les envois automatiques (newsletters, no-reply) sont ignorés, pour ne pas te harceler.
-
-Les doutes s'affichent dans le widget, sous les messages signalés : un bandeau « À classer » montre l'e-mail, et quatre boutons (partenariat, coaching, perso, autre) répondent d'un clic, pour cette adresse ou tout le domaine. Le clic écrit une ligne dans le carnet, et la question ne revient plus. Quand un mot revient souvent dans les réponses, l'agent propose de l'ajouter aux mots-clés. *Exemple : tu réponds « coaching » pour `devis`. Le carnet retient la règle, et tous les prochains « devis » sont classés seuls.*
-
-C'est le principe 8 (« dans le doute, l'IA demande ») appliqué à un widget. Les doutes du moment sont aussi dans `plugins/interface/snapshots/mail-doutes.json`. Ce même carnet marche pour tout tri qui demande du jugement : seul le carnet change, pas le code.
+**Les familles.** Une famille regroupe les skills qui servent à la même chose. Le socle en a cinq : Décider (`align`, `burst`, `devil`, `grill-me`), Ranger (`classer`, `fiche`, `idees`, `rangement`), Sessions (`bilan`, `fermer`, `reprendre`, `calibrate`, `note`), Créer (`humanizer`, `surprise-me`) et Système (`installation`, `migration`, `personalise`, `search-connectors`). La liste se règle dans `systeme/metadonnees.md`, et chaque skill écrit la sienne dans l'en-tête de son `SKILL.md`. Le vérificateur signale une skill sans famille, ou avec une famille inconnue.
 
 ## Ce qui se règle, et où
 
@@ -392,7 +390,7 @@ C'est le principe 8 (« dans le doute, l'IA demande ») appliqué à un widget. 
 | Mes projets | un fichier par projet dans `projets/` | la liste des projets actifs d'`AGENTS.md` |
 | Mes routines (horaire, type, plafond, état) | `systeme/routines.md`, ou l'onglet Routines de l'interface | l'interface (onglet Routines) ; le planificateur, une fois la routine réinstallée |
 | Le modèle d'IA de chaque skill | `systeme/modeles.md` | `lancer.py` |
-| Mes outils branchés | `systeme/connexions.md` | l'interface (vue Applications) |
+| Mes outils branchés | `systeme/connexions.md` | l'interface (onglet Connecteurs) |
 | Les familles de skills | `systeme/metadonnees.md` (« Familles de skills ») ; chaque skill écrit la sienne dans son `SKILL.md` | l'onglet Skills (filtre), le vérificateur |
 | L'agent qui lance les routines, le dossier des fichiers lourds | `.env` | `lancer.py`, `ranger.py` |
 | Une préférence, une correction à retenir | `memory/` | l'agent, quand il en a besoin |
@@ -403,7 +401,7 @@ Voici comment un réglage se propage :
 flowchart LR
     M["systeme/metadonnees.md<br/>(on change une ligne)"] --> S[[index.py]]
     S --> A["AGENTS.md<br/>carte des domaines, projets actifs"]
-    S --> U["Interface SM4RT<br/>départements"]
+    S --> U["Interface SM4RT<br/>domaines, réglages"]
     S --> VU["vues/ et _index.md<br/>depuis les en-têtes"]
     A --> C[Claude Code]
     A --> O[Codex]
@@ -446,9 +444,3 @@ L'installation ajoute le type `idee` et le champ `ressortir` à chaque AIOS, sau
 *Un essai réel, avec un vrai agent : une idée sur la télé a été notée et rangée dans `perso`. Un faux ami, « la page de vente cette semaine », a été reconnu comme un projet, avec une seule question. Le tri et le lancement ont marché.*
 
 Au départ, c'était le sur mesure de Thomas, dans son propre AIOS. Il l'a versé au socle, parce que tout le monde a des idées « un jour, peut-être ».
-
-## Ce qui est prévu ensuite
-
-Ce qui suit n'est pas encore fait.
-
-- **Les routines encore à construire** : la veille, l'audit mensuel, les fiches YouTube, et le branchement du rangement et de la sauvegarde de nuit sur un planificateur.

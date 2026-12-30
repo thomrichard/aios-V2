@@ -89,7 +89,7 @@ Avant de dire « c'est fait », vérifie : relance le test ou relis le fichier. 
 9. Ne supprime rien : déplace dans `archives/`.
 10. Pas de vidéo ni de son dans le dépôt : ils vont dans le dossier des fichiers lourds (`FICHIERS_LOURDS` dans `.env`), et leur fiche garde leur chemin (champ `fichier`). Pas de données de collecte non plus : elles vivent hors du dépôt, avec l'outil qui les produit.
 11. Les skills système, `systeme/scripts/`, `systeme/doctrine.md` et la base de `systeme/metadonnees.md` restent neutres, sans rien de personnel : ils forment le socle du kit.
-12. Le socle garde le cœur ; le reste est un plugin, avec son code, ses données, ses routines et ses skills. Une nouvelle fonction naît en plugin : `systeme/doctrine.md`, « Le cœur et les plugins ». Un plugin ne se télécharge que quand on le branche (`systeme/scripts/plugins.py`) ; pour récupérer les mises à jour du socle : `git -c merge.directoryRenames=true pull socle main`, puis `python3 systeme/scripts/plugins.py maj`.
+12. Le socle garde le cœur ; le reste est un plugin, avec son code, ses données, ses routines et ses skills. Une nouvelle fonction naît en plugin : `systeme/doctrine.md`, « Le cœur et les plugins ». Un plugin ne se télécharge que quand on le branche (`systeme/scripts/plugins.py`) . « Mets à jour mon AIOS » : `bash systeme/scripts/synchro.sh maj` (enregistre ton travail, fusionne le socle, met à jour les plugins, vérifie) ; un conflit ne change rien : règle-le avec l'utilisateur.
 
 ## S'améliorer
 

@@ -16,7 +16,7 @@ L'agent fait tout : il récupère le socle, dépose ton profil dans `inbox/` et 
 ### Pour l'agent qui installe
 
 1. Clone le socle dans le dossier choisi par l'utilisateur (par défaut `~/aios`).
-2. Renomme le distant `origin` en `socle` : on ne pousse jamais dans le socle, et `git pull socle main` récupérera plus tard ses mises à jour. Puis `git config merge.directoryRenames true` : un dossier que le socle déplace emmène tes fichiers avec lui.
+2. Renomme le distant `origin` en `socle` : on ne pousse jamais dans le socle, et c'est de là que viendront ses mises à jour. Puis `git config merge.directoryRenames true` : un dossier que le socle déplace emmène tes fichiers avec lui.
 3. Copie le profil de l'utilisateur dans `inbox/`, s'il en a donné un.
 4. Lis `skills/installation/SKILL.md` et suis-le.
 
@@ -49,7 +49,21 @@ Le socle garde le cœur. Le reste se branche au choix : chaque plugin vit dans s
 - `okr` ([aios-plugin-okr](https://github.com/thomrichard/aios-plugin-okr)) : tes trois cibles de l'année, sous les yeux de l'agent, et tes OKR du trimestre, avec la skill `okr-grill`.
 - `pont` ([aios-plugin-pont](https://github.com/thomrichard/aios-plugin-pont)) : la navigation de SM4RT autour d'un cockpit 3D, qui peut devenir ton accueil.
 
-Pour récupérer les mises à jour du socle : `git -c merge.directoryRenames=true pull socle main` (un dossier que le socle déplace emmène tes fichiers avec lui), puis `python3 systeme/scripts/plugins.py maj` (il retélécharge les plugins branchés dont la version a avancé), puis `index.py` et `verifier.py`.
+## Mettre à jour
+
+Dis à ton agent « mets à jour mon AIOS », ou lance :
+
+```bash
+bash systeme/scripts/synchro.sh maj
+```
+
+La commande enregistre d'abord ton travail sur ta machine, fusionne la nouvelle version du socle avec tes réglages, met à jour les plugins branchés, refait les index, puis vérifie. Si toi et le socle avez changé la même ligne, elle ne touche à rien et nomme le fichier : ton agent règle ça avec toi.
+
+**Ton AIOS date d'avant le 30 décembre 2026 ?** Cette commande n'existe pas encore chez toi. Une seule fois, dans le dossier de ton AIOS :
+
+```bash
+git add -A && git commit --no-verify -m "Avant la mise à jour" ; git -c merge.directoryRenames=true pull --no-rebase --no-edit socle main && bash systeme/scripts/synchro.sh maj
+```
 
 ## Comment l'IA s'y retrouve
 
@@ -74,7 +88,7 @@ Sous Windows, tape les commandes dans Git Bash (installé avec Git, et utilisé 
 2. Vérifie les liens vers `skills/` : `.claude/skills` et `.agents/skills` doivent être des dossiers. S'ils manquent, ou si ce sont de simples fichiers texte (Git les dépose ainsi sous Windows) : `sh systeme/scripts/liens.sh`. Sous Windows, il crée des jonctions, sans droits d'administrateur.
 3. Copie `.env.example` en `.env` et choisis ton agent : `AGENT=claude`, `codex` ou `gemini`. Si tu gardes des vidéos, des sons ou des photos RAW, règle `FICHIERS_LOURDS` sur un dossier hors du dépôt (un dossier Google Drive synchronisé, par exemple).
 4. Active le contrôle avant chaque commit : `git config core.hooksPath systeme/hooks`
-   Si tu as un dépôt privé pour ta copie, ajoute-le : `git remote add prive <adresse>`. La routine « Sauvegarde de nuit » y pousse chaque nuit.
+   Si tu as un dépôt privé pour ta copie, ajoute-le : `git remote add prive <adresse>`. La routine « Sauvegarde de nuit » y pousse chaque nuit ; sans dépôt, elle garde l'historique de ton travail sur ta machine.
 5. Dépose ton profil dans `inbox/` si tu en as un, puis lance la skill `installation` (« installe l'AIOS »). Sans profil, elle pose toutes les questions.
 6. Laisse vide le `CLAUDE.md` global de ta machine : tout vit dans le workspace.
 7. Branche le planificateur sur `systeme/scripts/lancer.py` (voir `systeme/routines.md`).
@@ -87,6 +101,7 @@ Sous Windows, tape les commandes dans Git Bash (installé avec Git, et utilisé 
 | `systeme/scripts/verifier.py` | Contrôle la source unique, les liens vers `skills/`, les index d'images, la mémoire, les en-têtes (d'après `systeme/metadonnees.md`) et les plafonds de taille |
 | `systeme/scripts/ranger.py <fichier>` | Range un fichier à la place que lui donne son en-tête (colonne « Chemin » de `systeme/metadonnees.md`) ; envoie vidéos, sons et photos RAW dans le dossier des fichiers lourds |
 | `systeme/scripts/lancer.py <skill>` | Lance une skill sans discussion, avec l'agent de `.env` et le modèle de `systeme/modeles.md` |
+| `systeme/scripts/synchro.sh` | `maj` met à jour le socle et les plugins ; `enregistrer` garde ton travail dans Git, sur ta machine ; `envoyer` l'envoie aussi vers ton dépôt privé (la sauvegarde de nuit) |
 | `systeme/scripts/liens.sh` | Crée `.claude/skills` et `.agents/skills` |
 | `systeme/scripts/kit.py` | Lit un compte Kit (newsletter) par l'API v4, en lecture seule : `tester`, `point` (abonnés, croissance, derniers envois), `lire <chemin>` ; clé `KIT_API_KEY` dans `.env` |
 | `systeme/scripts/interface.py installer` | Garde l'interface allumée en permanence (macOS, Linux) ; `etat`, `retirer` |
