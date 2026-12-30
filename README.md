@@ -98,6 +98,7 @@ Sous Windows, tape les commandes dans Git Bash (installé avec Git, et utilisé 
 | Script | Rôle |
 |---|---|
 | `systeme/scripts/index.py` | Génère les `_index.md` et les vues de `vues/` (une par type, une par projet) depuis les en-têtes, `outbox/index.html`, et dans `AGENTS.md` la carte des domaines (depuis `systeme/metadonnees.md`) et les projets actifs (depuis `projets/`) |
+| `systeme/scripts/projet.py` | Clôt un projet (`clore <slug>`) ou le remet en cours (`rouvrir <slug>`), et dit ses tâches encore ouvertes |
 | `systeme/scripts/verifier.py` | Contrôle la source unique, les liens vers `skills/`, les index d'images, la mémoire, les en-têtes (d'après `systeme/metadonnees.md`) et les plafonds de taille |
 | `systeme/scripts/ranger.py <fichier>` | Range un fichier à la place que lui donne son en-tête (colonne « Chemin » de `systeme/metadonnees.md`) ; envoie vidéos, sons et photos RAW dans le dossier des fichiers lourds |
 | `systeme/scripts/lancer.py <skill>` | Lance une skill sans discussion, avec l'agent de `.env` et le modèle de `systeme/modeles.md` |
