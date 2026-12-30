@@ -62,7 +62,7 @@ La commande enregistre d'abord ton travail sur ta machine, fusionne la nouvelle 
 **Ton AIOS date d'avant le 30 décembre 2026 ?** Cette commande n'existe pas encore chez toi. Une seule fois, dans le dossier de ton AIOS :
 
 ```bash
-git add -A && git commit --no-verify -m "Avant la mise à jour" ; git -c merge.directoryRenames=true pull --no-rebase --no-edit socle main && bash systeme/scripts/synchro.sh maj
+git fetch socle main && git checkout socle/main -- systeme/scripts/synchro.sh && bash systeme/scripts/synchro.sh maj
 ```
 
 ## Comment l'IA s'y retrouve

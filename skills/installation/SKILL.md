@@ -60,9 +60,7 @@ metadata:
 - Ne branche aucun outil pendant l'installation : note-le seulement. Les routines ne s'allument qu'à l'étape 8, après son oui.
 
 ## Journal des changements
-- 2026-10-22 · création, l'entretien passe par grill-me · questions imposées pour remplir AGENTS.md, une seule façon de poser des questions
-- 2026-10-22 · reprise d'un profil déposé dans inbox/ · préparer avant un atelier, installer ensuite
-- 2026-10-22 · profil donné avec l'adresse du socle, distant renommé `socle` · installer en une phrase ; étape interface, le kit de Jay branché sur le workspace
+- 2026-10-22 · création : l'entretien passe par grill-me, reprise d'un profil déposé dans inbox/ ou donné avec l'adresse du socle, distant renommé `socle`, étape interface · installer en une phrase, avec une seule façon de poser des questions
 - 2026-10-23 · domaines et types proposés depuis un catalogue, écrits dans `systeme/metadonnees.md` · tout est paramétrable, sans partir de zéro
 - 2026-10-23 · la carte d'`AGENTS.md` n'est plus écrite à la main · un domaine se règle à un seul endroit, et tous les agents suivent
 - 2026-10-23 · Q14, le dossier des fichiers lourds · vidéos et sons hors du dépôt, rangés par `ranger.py`
@@ -70,8 +68,7 @@ metadata:
 - 2026-10-24 · le type `idee` et le champ `ressortir` pour tout le monde · les envies « un jour, peut-être » ont leur place dès l'installation
 - 2026-10-27 · règles et décisions · une décision vit dans la fiche de son projet, une règle dans journal/regles.md
 - 2026-11-09 · les cibles de l'année s'écrivent dans okr.md, index.py les recopie dans AGENTS.md · une seule source pour les chiffres, toujours sous les yeux de l'agent
-- 2026-11-13 · Smarty, nom proposé par défaut pour l'agent (Q1) · un nom prêt pour qui n'en a pas en tête
-- 2026-11-13 · à la fin, propose d'allumer les routines de nuit avec routines.py · un AIOS neuf qui s'entretient seul dès le premier soir
+- 2026-11-13 · Smarty, nom proposé par défaut pour l'agent (Q1) ; à la fin, propose d'allumer les routines de nuit avec routines.py · un nom prêt, et un AIOS neuf qui s'entretient seul dès le premier soir
 - 2026-11-14 · l'alerte des routines s'allume avec les routines de nuit · une sauvegarde bloquée sept nuits de suite n'avait été vue par personne
 - 2026-11-24 · à la fin, propose `migration` quand le profil vient d'un ancien AIOS · l'installation n'en reprend que le profil
 - 2026-11-30 · les OKR sortent du socle (plus de Q5 ni de Q6, les questions passent de 15 à 13) · l'AIOS sert aussi pour du perso, et la méthode OKR ne plaît pas à tout le monde ; elle reviendra en module
