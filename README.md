@@ -25,7 +25,7 @@ L'agent fait tout : il récupère le socle, dépose ton profil dans `inbox/` et 
 Deux dossiers, deux portes :
 
 - `inbox/` : tu y déposes tout (fichiers, liens, notes, dictées). Elle est vidée chaque nuit à 2 h : chaque élément reçoit ses métadonnées et se range tout seul.
-- `outbox/` : tu y récupères les fichiers à joindre ou à envoyer (un PDF, une image, une page). Une fois validé, chacun rejoint sa fiche dans son domaine : `outbox/` ne garde que ce qui n'est pas encore utilisé.
+- `outbox/` : tu y récupères les fichiers à joindre ou à envoyer (un PDF, une image, une page). Une fois validé, chacun rejoint sa fiche dans son domaine : `outbox/` ne garde que ce qui n'est pas encore utilisé. Ce qui ne sert plus passe dans `outbox/poubelle/` : tu la parcours et tu la vides quand tu veux.
 
 Et une vue, le bureau : l'écran Bureau de l'interface, ou ton agent quand tu lui demandes « qu'y a-t-il sur mon bureau ? ». Il montre ce qui n'est pas encore fini (`en-cours` comme `a-valider`), tes projets en cours, les questions qui attendent ta réponse et le point du jour. Ses fichiers de service vivent dans `systeme/bureau/`.
 

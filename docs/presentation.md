@@ -70,7 +70,7 @@ Le « socle » est la partie commune à tous les AIOS : règles, scripts, skills
 Tu n'as que deux dossiers à connaître, et une vue. Tout le reste est rangé pour l'IA.
 
 - **`inbox/`, la porte d'entrée.** Tu y déposes tout, en vrac : un fichier, une dictée, un lien, une note. Le fichier `inbox/capture.md` sert aux idées rapides : une par ligne.
-- **`outbox/`, la porte de sortie.** Tu y récupères les fichiers à joindre ou à envoyer : un PDF, une image, une page. Une fois validé, chacun rejoint sa fiche dans son domaine : `outbox/` ne garde que ce qui n'est pas encore utilisé.
+- **`outbox/`, la porte de sortie.** Tu y récupères les fichiers à joindre ou à envoyer : un PDF, une image, une page. Une fois validé, chacun rejoint sa fiche dans son domaine : `outbox/` ne garde que ce qui n'est pas encore utilisé. La nuit, un double ou un fichier qu'aucune fiche ne cite depuis 7 jours passe dans `outbox/poubelle/`, que tu parcours et vides toi-même.
 - **Le bureau, une vue.** Ce n'est pas un dossier : c'est l'écran Bureau de l'interface, ou ton agent quand tu lui demandes « qu'y a-t-il sur mon bureau ? ». Il montre tout ce qui n'est pas encore fini, tes projets en cours, les questions qui attendent ta réponse et le point du jour. Validée, une fiche le quitte ; elle, ne bouge pas. Ses fichiers de service vivent dans `systeme/bureau/`.
 
 Chaque nuit à 2 h, le rangement vide l'inbox, range chaque élément à sa place et pose le point du jour sur ton bureau.

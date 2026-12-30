@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import warnings
 
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -386,6 +387,44 @@ def essais_portes(copie):
           code == 0 and os.path.exists(os.path.join(copie, "domaines", "operations", "essai-facture.pdf")), sortie)
     os.remove(os.path.join(copie, fiche))
     os.remove(os.path.join(copie, "domaines", "operations", "essai-facture.pdf"))
+
+    # ce qui traîne : plusieurs fichiers pour une fiche close, un fichier cité dans le texte, un double, un orphelin
+    def poser_fiche(nom, statut, champ="", texte=""):
+        ecrire(copie, os.path.join("domaines", "operations", nom + ".md"), f"---\ntype: livrable\nresume: Un essai\nstatut: {statut}\n"
+               f"domaine: operations\ncree: {vieux}\nmaj: {vieux}\n{champ}---\n# Essai\n{texte}")
+
+    def est(*parties):
+        return os.path.exists(os.path.join(copie, *parties))
+
+    noms = ("essai-a.png", "essai-b.svg", "essai-cite.pdf", "essai-double.pdf", "essai-seul.txt", "essai-neuf.txt", "essai-vivant.pdf")
+    for nom in noms:
+        ecrire(copie, os.path.join("outbox", nom), nom)
+        if nom != "essai-neuf.txt":
+            os.utime(os.path.join(copie, "outbox", nom), (time.time() - 10 * 86400,) * 2)
+    poser_fiche("essai-lot", "clos", "fichier: [outbox/essai-a.png, outbox/essai-b.svg]\n")
+    poser_fiche("essai-texte", "clos", texte="[Le PDF](../../outbox/essai-cite.pdf)\n")
+    poser_fiche("essai-double", "clos", "fichier: outbox/essai-double.pdf\n")
+    ecrire(copie, os.path.join("domaines", "operations", "essai-double.pdf"), "essai-double.pdf")
+    poser_fiche("essai-en-cours", "en-cours", texte="À envoyer : `outbox/essai-vivant.pdf`\n")
+    code, sortie = script(copie, "valider.py", "--jours", "3")
+    ici = ("domaines", "operations")
+    essai("outbox : tous les fichiers d'une fiche close la rejoignent",
+          code == 0 and est(*ici, "essai-a.png") and est(*ici, "essai-b.svg") and not est("outbox", "essai-a.png"), sortie)
+    with open(os.path.join(copie, *ici, "essai-texte.md"), encoding="utf-8") as f:
+        texte = f.read()
+    essai("outbox : un fichier cité dans le texte d'une fiche close la rejoint, et le lien suit",
+          est(*ici, "essai-cite.pdf") and "](essai-cite.pdf)" in texte, sortie + texte[-120:])
+    essai("outbox : un double et un fichier sans fiche vont à la poubelle, rien n'est supprimé",
+          est("outbox", "poubelle", "essai-double.pdf") and est(*ici, "essai-double.pdf") and est("outbox", "poubelle", "essai-seul.txt"), sortie)
+    essai("outbox : un fichier récent, ou cité par une fiche en cours, reste là",
+          est("outbox", "essai-neuf.txt") and est("outbox", "essai-vivant.pdf"), sortie)
+    shutil.rmtree(os.path.join(copie, "outbox", "poubelle"), ignore_errors=True)
+    for nom in noms:
+        for lieu in (("outbox",), ici):
+            if est(*lieu, nom):
+                os.remove(os.path.join(copie, *lieu, nom))
+    for nom in ("essai-lot", "essai-texte", "essai-double", "essai-en-cours"):
+        os.remove(os.path.join(copie, *ici, nom + ".md"))
 
     # un AIOS d'avant : son bureau/ à la racine passe dans systeme/bureau/, sans écraser ce qui y est déjà
     ecrire(copie, os.path.join("bureau", "points", "2000-01-01.md"), "# Point d'essai\n")
