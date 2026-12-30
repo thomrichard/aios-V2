@@ -1,3 +1,5 @@
 #!/bin/sh
 # Bloque le commit si le workspace a une erreur (source unique, liens, index d'images, mémoire).
-python3 systeme/scripts/verifier.py || { echo "Commit bloqué : corrige les erreurs ci-dessus."; exit 1; }
+# Sous Windows, « python3 » est souvent une coquille vide : on prend le premier Python qui marche.
+for PY in python3 python py; do "$PY" -c "" >/dev/null 2>&1 && break; done
+"$PY" systeme/scripts/verifier.py || { echo "Commit bloqué : corrige les erreurs ci-dessus."; exit 1; }

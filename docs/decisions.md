@@ -353,3 +353,9 @@ Les choix qui ont façonné le socle, et leur pourquoi. Une entrée par décisio
 - **Décision.** `systeme/scripts/commentaires.py` liste les commentaires laissés sur les fiches, et `regler <id>` retire celui qui est traité. L'agent dit en début de session combien attendent et propose de les traiter. Remplace, sur ce point, le « jugé inutile » de la relecture de nuit.
 - **Pourquoi.** Un commentaire laissé dans l'interface attendait sans que personne ne le lise, sauf à le copier soi-même dans la discussion : l'un d'eux est resté 51 jours.
 - **Écarté.** Les traiter la nuit, sans l'utilisateur : une consigne courte demande souvent une précision.
+
+## 2026-12-30 · Les scripts vérifiés sur un vrai Windows et un vrai Ubuntu
+
+- **Décision.** Chaque script du socle écrit en UTF-8, partout (`systeme/scripts/console.py`). Sous Windows, les réponses du Planificateur de tâches se lisent dans le codage de la console, et la sauvegarde prend le premier Python qui marche vraiment, pas le premier trouvé.
+- **Pourquoi.** Sur une vraie machine Windows, un « → » dans un message arrêtait le script quand un agent le lisait. Dans un dossier avec un accent (« Émilie »), l'AIOS ne reconnaissait plus ses propres routines : impossible de les installer ou de les retirer. Ubuntu passait déjà.
+- **Écarté.** Demander à chacun de régler `PYTHONUTF8` : personne ne le ferait.

@@ -22,9 +22,10 @@ elif git remote get-url origin >/dev/null 2>&1 && ! est_le_socle origin; then DE
 if [ -z "$(git config user.email)" ] && [ -z "${GIT_AUTHOR_EMAIL:-}" ]; then
   export GIT_AUTHOR_NAME="AIOS" GIT_AUTHOR_EMAIL="aios@localhost" GIT_COMMITTER_NAME="AIOS" GIT_COMMITTER_EMAIL="aios@localhost"
 fi
-# Le Python : celui que donne lancer.py (PYTHON), sinon python3, sinon python (Windows)
+# Le Python : celui que donne lancer.py (PYTHON), sinon le premier qui marche vraiment. Sous Windows, « python3 » est
+# souvent une coquille vide qui ouvre le Microsoft Store : la trouver ne suffit pas.
 PY="${PYTHON:-}"
-if [ -z "$PY" ]; then if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi; fi
+if [ -z "$PY" ]; then for PY in python3 python py; do "$PY" -c "" >/dev/null 2>&1 && break; done; fi
 BRANCHE=main
 # Le pilote « ours » nommé dans .gitattributes vit dans la config de chaque machine : on le déclare à chaque passage.
 git config merge.ours.driver true

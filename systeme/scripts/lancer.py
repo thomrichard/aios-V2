@@ -25,6 +25,9 @@ import sys
 import tempfile
 import unicodedata
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import console  # noqa: E402,F401
+
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 COMMANDES = {"claude": "claude -p", "codex": "codex exec", "gemini": "gemini -p"}
 JOURNAL = os.path.join(RACINE, "journal", "routines.jsonl")
@@ -130,7 +133,7 @@ def maintenant():
 
 def executer(commande, shell=False, json_claude=False):
     """Lance la commande, montre sa sortie au fil de l'eau et en garde la fin ; avec claude en JSON, sa mesure."""
-    p = subprocess.Popen(commande, shell=shell, cwd=RACINE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    p = subprocess.Popen(commande, shell=shell, cwd=RACINE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1)
     lignes = collections.deque(maxlen=400 if json_claude else 40)
     for ligne in p.stdout:
         if not json_claude:

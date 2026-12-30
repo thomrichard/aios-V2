@@ -65,7 +65,7 @@ def alertes(aujourdhui):
     présentes depuis au moins JOURS jours). Une alerte qui disparaît sort de l'état. « Index pas à jour » n'y entre pas :
     index.py le corrige seul chaque nuit."""
     sortie = subprocess.run([sys.executable, os.path.join(RACINE, "systeme", "scripts", "verifier.py")],
-                            capture_output=True, text=True).stdout
+                            capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
     actuelles = [l[8:].strip() for l in sortie.splitlines()
                  if l.startswith(("ALERTE  ", "ERREUR  ")) and "Index pas à jour" not in l]
     try:
