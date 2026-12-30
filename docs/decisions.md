@@ -356,6 +356,6 @@ Les choix qui ont façonné le socle, et leur pourquoi. Une entrée par décisio
 
 ## 2026-12-30 · Les scripts vérifiés sur un vrai Windows et un vrai Ubuntu
 
-- **Décision.** Chaque script du socle écrit en UTF-8, partout (`systeme/scripts/console.py`). Sous Windows, les réponses du Planificateur de tâches se lisent dans le codage de la console, et la sauvegarde prend le premier Python qui marche vraiment, pas le premier trouvé.
+- **Décision.** Chaque script du socle écrit en UTF-8, partout (`systeme/scripts/console.py`). Sous Windows, les réponses du Planificateur de tâches se lisent dans le codage de la console, et la sauvegarde prend le premier Python qui marche vraiment, pas le premier trouvé. Git garde les mêmes fins de ligne sur toutes les machines (`.gitattributes`).
 - **Pourquoi.** Sur une vraie machine Windows, un « → » dans un message arrêtait le script quand un agent le lisait. Dans un dossier avec un accent (« Émilie »), l'AIOS ne reconnaissait plus ses propres routines : impossible de les installer ou de les retirer. Ubuntu passait déjà.
 - **Écarté.** Demander à chacun de régler `PYTHONUTF8` : personne ne le ferait.
