@@ -23,6 +23,8 @@ jobs:
       PY: ${{ matrix.os == 'windows-latest' && 'python' || 'python3' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: La machine
         run: uname -a; $PY --version; node --version; git --version; $PY -c "import sys,locale; print(sys.stdout.encoding, locale.getpreferredencoding())"
       - name: Les essais du socle

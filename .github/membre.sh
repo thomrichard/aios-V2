@@ -13,11 +13,13 @@ pas "verifier.py" $PY systeme/scripts/verifier.py
 pas "plugins : interface" $PY systeme/scripts/plugins.py telecharger interface
 pas "plugins : pont" $PY systeme/scripts/plugins.py telecharger pont
 pas "plugins : projets" $PY systeme/scripts/plugins.py telecharger projets
+curl -fsSL "https://raw.githubusercontent.com/thomrichard/aios-plugin-interface/${INTERFACE_REF:-windows-service}/service.py" -o plugins/interface/service.py
 pas "plugins : liste" $PY systeme/scripts/plugins.py liste
 pas "la carte du second cerveau" node plugins/interface/refresh/run.mjs
 printf -- '---\ntype: projet\nresume: Un essai\nstatut: actif\ndomaine: operations\nprochaine_etape: Finir\ncree: 2026-12-01\nmaj: 2026-12-01\n---\n# Été à Noël\n\n- [ ] Une tâche\n' > projets/essai-ete.md
 pas "service : installer" $PY systeme/scripts/interface.py installer
-pas "service : etat" $PY systeme/scripts/interface.py etat
+pas "service : etat, reconnu" bash -c "$PY systeme/scripts/interface.py etat | tee '$RUNNER_TEMP/e.txt'; grep -q 'en place' '$RUNNER_TEMP/e.txt'"
+pas "service : réinstaller" $PY systeme/scripts/interface.py installer
 url=$($PY systeme/scripts/interface.py etat | grep -o 'http://localhost:[0-9]*' | head -1); url=${url:-http://localhost:50000}
 for p in bureau outbox fichiers routines competences connecteurs reglages orbite plugins/projets plugins/pont local/files local/commentaires local/orbite/arbre; do
   pas "page $p" bash -c "c=\$(curl -s -o /dev/null -w '%{http_code}' '$url/$p'); [ \$c = 301 ] || [ \$c = 302 ] || [ \$c = 200 ] || c2=\$(curl -s -o /dev/null -w '%{http_code}' '$url/$p/'); echo \"\$c \$c2\"; [ \"\${c2:-\$c}\" = 200 ] || [ \$c = 302 ] || [ \$c = 301 ]"
@@ -38,6 +40,15 @@ if [ "$RUNNER_OS" = Windows ]; then export MSYS_NO_PATHCONV=1; schtasks /query /
 else pas "la ligne de crontab marche vraiment" bash -c 'l=$(crontab -l | grep points-ouverts | cut -d" " -f6-); echo "$l"; env -i HOME="$HOME" PATH=/usr/bin:/bin sh -c "$l"; cat journal/routines.jsonl; grep -q points-ouverts journal/routines.jsonl'; fi
 pas "alerte des routines" $PY systeme/scripts/alerte.py
 pas "routines : retirer" $PY systeme/scripts/routines.py retirer points-ouverts validation-de-nuit alerte-des-routines
+pas "routines : bien retirées" bash -c "$PY systeme/scripts/routines.py etat | tee '$RUNNER_TEMP/r.txt'; ! grep -q 'autre AIOS\|machine : en place' '$RUNNER_TEMP/r.txt'"
+mkdir -p "$RUNNER_TEMP/faux"; printf '#!/bin/sh\necho "Python was not found; run without arguments to install from the Microsoft Store" >&2\nexit 49\n' > "$RUNNER_TEMP/faux/python3"; chmod +x "$RUNNER_TEMP/faux/python3"
+git config core.hooksPath systeme/hooks
+echo "- essai" >> journal/log.md; git config core.safecrlf false
+if [ "$RUNNER_OS" = Windows ]; then
+  pas "commit à la main, avec le faux python3" env PATH="$RUNNER_TEMP/faux:$PATH" git commit -qm "à la main" journal/log.md
+  echo "- essai" >> journal/log.md
+  pas "enregistrer, avec le faux python3" env PATH="$RUNNER_TEMP/faux:$PATH" bash systeme/scripts/synchro.sh enregistrer "essai"
+fi
 pas "enregistrer son travail" bash systeme/scripts/synchro.sh enregistrer "essai"
 git log --oneline -2
 pas "mettre à jour en une commande" bash systeme/scripts/synchro.sh maj
