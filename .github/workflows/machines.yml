@@ -1,0 +1,33 @@
+name: Essais sur de vraies machines
+on:
+  push:
+    branches: [essais-machines]
+permissions:
+  contents: read
+concurrency:
+  group: machines
+  cancel-in-progress: true
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        partie: [essais, membre]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      PY: ${{ matrix.os == 'windows-latest' && 'python' || 'python3' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: La machine
+        run: uname -a; $PY --version; node --version; git --version; $PY -c "import sys,locale; print(sys.stdout.encoding, locale.getpreferredencoding())"
+      - name: Les essais du socle
+        if: matrix.partie == 'essais'
+        run: $PY systeme/scripts/essais.py
+      - name: Un nouveau membre
+        if: matrix.partie == 'membre'
+        run: bash .github/membre.sh
