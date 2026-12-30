@@ -38,6 +38,7 @@ from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import console  # noqa: E402
 from index import tableau  # noqa: E402
 from lancer import cle_de  # noqa: E402
 
@@ -439,7 +440,9 @@ def xml_tache(prefixe, r):
 
 
 def schtasks(*args):
-    return subprocess.run(["schtasks", *args], capture_output=True, text=True)
+    r = subprocess.run(["schtasks", *args], capture_output=True)
+    r.stdout, r.stderr = console.texte(r.stdout), console.texte(r.stderr)
+    return r
 
 
 def autre_aios_windows(prefixe, r):

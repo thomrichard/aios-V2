@@ -1,3 +1,7 @@
+# Les mêmes fins de ligne sur Mac, Linux et Windows, quel que soit le réglage de Git (core.autocrlf). Sans ça, un fichier
+# réenregistré sous Windows semble changé à chaque ligne, et la mise à jour y voit un conflit.
+* text=auto eol=lf
+
 # Journaux en ajout seul : les lignes des deux côtés se gardent.
 journal/log.md merge=union
 journal/routines.jsonl merge=union

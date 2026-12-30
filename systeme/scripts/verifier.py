@@ -344,7 +344,7 @@ def fichiers_trop_gros():
     Hors d'un dépôt Git, rien."""
     try:
         r = subprocess.run(["git", "-C", RACINE, "ls-files", "-co", "--exclude-standard", "-z"],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     except (OSError, subprocess.SubprocessError):
         return []
     if r.returncode != 0:
@@ -368,7 +368,7 @@ def controler_taille():
 
 def controler_index():
     script = chemin("systeme", "scripts", "index.py")
-    resultat = subprocess.run([sys.executable, script, "--check"], capture_output=True, text=True)
+    resultat = subprocess.run([sys.executable, script, "--check"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     for ligne in resultat.stdout.splitlines():
         avertissements.append(ligne + " : relance systeme/scripts/index.py")
 

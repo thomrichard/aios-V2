@@ -20,7 +20,12 @@ import tempfile
 import time
 import warnings
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import console  # noqa: E402
+from lancer import bash_de_git  # noqa: E402
+
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BASH = (bash_de_git() if os.name == "nt" else None) or "bash"  # sous Windows, « bash » seul lance WSL
 ROUTINES = os.path.join("systeme", "routines.md")
 ESSAI_ECHEC = "| Essai échec | — | `python3 -c \"raise SystemExit(1)\" && echo jamais` | à la demande | — | directe, passive : essai | sans IA | en place |"
 ESSAI_MESURE = ("| Essai mesure | — | `python3 -c \"import os,json;json.dump({'skill':'essai','agent':'a','modele':'m'},"
@@ -30,7 +35,7 @@ resultats = []
 
 
 def lancer(commande, dossier, **plus):
-    r = subprocess.run(commande, cwd=dossier, capture_output=True, text=True, timeout=300, **plus)
+    r = subprocess.run(commande, cwd=dossier, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, **plus)
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
@@ -59,7 +64,7 @@ def copier(base):
             continue
         os.makedirs(os.path.dirname(cible), exist_ok=True)
         if os.path.islink(source):
-            os.symlink(os.readlink(source), cible)
+            os.symlink(os.readlink(source), cible, target_is_directory=os.path.isdir(source))  # Windows distingue les deux
         elif os.path.isfile(source):
             shutil.copy2(source, cible)
     # un journal vierge : les essais ne dépendent pas de ce que les routines du workspace ont déjà fait
@@ -70,6 +75,8 @@ def copier(base):
             pass
     git(base, "init", "-q", "--bare", prive)
     git(copie, "init", "-q", "-b", "main")
+    code, sortie = lancer([BASH, "systeme/scripts/liens.sh"], copie)  # sans effet là où Git a déjà posé les liens
+    essai("liens : .claude/skills et .agents/skills se posent", code == 0 and os.path.isdir(os.path.join(copie, ".claude", "skills")), sortie)
     for cle, valeur in (("user.name", "Essai"), ("user.email", "essai@example.invalid"), ("commit.gpgsign", "false")):
         git(copie, "config", cle, valeur)
     git(copie, "remote", "add", "prive", prive)
@@ -141,7 +148,7 @@ def essais_sans_depot(copie, base):
         env.pop(cle)
 
     def synchro(*args):
-        return lancer(["bash", "systeme/scripts/synchro.sh", *args], local, env=env)
+        return lancer([BASH, "systeme/scripts/synchro.sh", *args], local, env=env)
 
     def compte():
         return int(git(local, "rev-list", "--count", "HEAD")[1] or 0)
@@ -501,6 +508,18 @@ def essais_commentaires(copie):
         ecrire(copie, rel, garde)
 
 
+def essais_accents(copie):
+    """Une sortie Windows (cp1252), et un planificateur qui répond dans le codage de la console."""
+    ecrire(copie, "projets/essai-accents.md", "---\ntype: projet\nresume: Un essai\nstatut: actif\ndomaine: operations\n"
+           "prochaine_etape: Finir\ncree: 2026-01-02\nmaj: 2026-01-02\n---\n# Été\n\n- [ ] Fêter ça → bientôt\n")
+    env = dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0")
+    code, sortie = lancer([sys.executable, os.path.join("systeme", "scripts", "projet.py"), "clore", "essai-accents", "--essai"], copie, env=env)
+    essai("accents : une commande lue par l'agent sous Windows garde é et →", code == 0 and "actif → clos" in sortie and "Fêter ça" in sortie, sortie)
+    os.remove(os.path.join(copie, "projets", "essai-accents.md"))
+    essai("accents : un dossier « Émilie » se relit quel que soit le codage",
+          console.texte("C:\\Émilie".encode("utf-8")) == console.texte("C:\\Émilie".encode("cp850")) == "C:\\Émilie")
+
+
 def main():
     base = tempfile.mkdtemp(prefix="aios-essais-")
     try:
@@ -517,6 +536,7 @@ def main():
         essais_portes(copie)
         essais_projet(copie)
         essais_commentaires(copie)
+        essais_accents(copie)
     finally:
         if "--garder" in sys.argv[1:]:
             print(f"Copie gardée : {base}")
