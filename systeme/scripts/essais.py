@@ -75,7 +75,8 @@ def copier(base):
             pass
     git(base, "init", "-q", "--bare", prive)
     git(copie, "init", "-q", "-b", "main")
-    lancer([BASH, "systeme/scripts/liens.sh"], copie)  # sans effet là où Git a déjà posé les liens
+    code, sortie = lancer([BASH, "systeme/scripts/liens.sh"], copie)  # sans effet là où Git a déjà posé les liens
+    essai("liens : .claude/skills et .agents/skills se posent", code == 0 and os.path.isdir(os.path.join(copie, ".claude", "skills")), sortie)
     for cle, valeur in (("user.name", "Essai"), ("user.email", "essai@example.invalid"), ("commit.gpgsign", "false")):
         git(copie, "config", cle, valeur)
     git(copie, "remote", "add", "prive", prive)
