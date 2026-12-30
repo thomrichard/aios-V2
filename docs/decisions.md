@@ -347,3 +347,9 @@ Les choix qui ont façonné le socle, et leur pourquoi. Une entrée par décisio
 - **Décision.** `systeme/scripts/projet.py clore <slug>` clôt un projet, `rouvrir` le remet en cours : le statut et `maj` changent, rien d'autre, et le script dit les tâches encore ouvertes. Règle générale : une action sur les fiches vit dans le socle ; l'interface et les plugins lancent la même commande.
 - **Pourquoi.** Fermer un projet demandait d'écrire `statut: clos` à la main dans l'en-tête. Et une action écrite dans un écran disparaît avec lui, ou se réécrit autrement dans le suivant.
 - **Écarté.** Le bouton seul, écrit dans l'interface : l'agent et les autres plugins ne l'auraient pas eu.
+
+## 2026-12-30 · Les commentaires sont annoncés en début de session
+
+- **Décision.** `systeme/scripts/commentaires.py` liste les commentaires laissés sur les fiches, et `regler <id>` retire celui qui est traité. L'agent dit en début de session combien attendent et propose de les traiter. Remplace, sur ce point, le « jugé inutile » de la relecture de nuit.
+- **Pourquoi.** Un commentaire laissé dans l'interface attendait sans que personne ne le lise, sauf à le copier soi-même dans la discussion : l'un d'eux est resté 51 jours.
+- **Écarté.** Les traiter la nuit, sans l'utilisateur : une consigne courte demande souvent une précision.

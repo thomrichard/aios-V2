@@ -468,6 +468,39 @@ def essais_projet(copie):
     script(copie, "index.py")
 
 
+def essais_commentaires(copie):
+    """Lire et régler les commentaires des fiches, sans interface."""
+    rel = "systeme/bureau/commentaires.json"
+    chemin = os.path.join(copie, *rel.split("/"))
+    garde = None
+    if os.path.isfile(chemin):
+        with open(chemin, encoding="utf-8") as f:
+            garde = f.read()
+        os.remove(chemin)
+    code, sortie = script(copie, "commentaires.py")
+    essai("commentaires : aucun fichier, aucun commentaire", code == 0 and "Aucun" in sortie, sortie)
+    deux = [{"id": "c-recent01", "fiche": "AGENTS.md", "cree": "2026-01-03 09:00", "texte": "Le second"},
+            {"id": "c-ancien01", "fiche": "projets/perdu.md", "cree": "2026-01-02 09:00", "citation": "un passage", "ligne": 4, "texte": "Le premier"}]
+    ecrire(copie, rel, json.dumps({"note": "à garder", "commentaires": deux}, ensure_ascii=False))
+    code, sortie = script(copie, "commentaires.py")
+    essai("commentaires : la liste, le plus ancien d'abord, avec son passage et sa fiche perdue",
+          code == 0 and -1 < sortie.find("Le premier") < sortie.find("Le second") and "un passage" in sortie and "introuvable" in sortie, sortie)
+    code, sortie = script(copie, "commentaires.py", "regler", "c-ancien01", "--fait", "corrigé")
+    with open(chemin, encoding="utf-8") as f:
+        reste = json.load(f)
+    with open(os.path.join(copie, "journal", "log.md"), encoding="utf-8") as f:
+        journal = f.read()
+    essai("commentaires : regler ne retire que le sien et le note au journal",
+          code == 0 and reste == {"note": "à garder", "commentaires": deux[:1]} and "commentaire projets/perdu.md | corrigé" in journal, sortie)
+    ecrire(copie, rel, "{cassé")
+    code, sortie = script(copie, "commentaires.py", "regler", "c-recent01")
+    with open(chemin, encoding="utf-8") as f:
+        essai("commentaires : un fichier illisible n'est jamais écrasé", code == 1 and f.read() == "{cassé", sortie)
+    os.remove(chemin)
+    if garde is not None:
+        ecrire(copie, rel, garde)
+
+
 def main():
     base = tempfile.mkdtemp(prefix="aios-essais-")
     try:
@@ -483,6 +516,7 @@ def main():
         essais_relecture(copie)
         essais_portes(copie)
         essais_projet(copie)
+        essais_commentaires(copie)
     finally:
         if "--garder" in sys.argv[1:]:
             print(f"Copie gardée : {base}")
