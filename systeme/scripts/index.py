@@ -16,6 +16,9 @@ import sys
 import unicodedata
 import urllib.parse
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import console  # noqa: E402,F401
+
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOSSIERS = ["projets", "processus", "domaines", "savoir", "bibliotheques"]
 IGNORES = {"_index.md", "_images.md"}
