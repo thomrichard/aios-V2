@@ -64,7 +64,7 @@ def copier(base):
             continue
         os.makedirs(os.path.dirname(cible), exist_ok=True)
         if os.path.islink(source):
-            os.symlink(os.readlink(source), cible)
+            os.symlink(os.readlink(source), cible, target_is_directory=os.path.isdir(source))  # Windows distingue les deux
         elif os.path.isfile(source):
             shutil.copy2(source, cible)
     # un journal vierge : les essais ne dépendent pas de ce que les routines du workspace ont déjà fait
