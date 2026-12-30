@@ -555,7 +555,7 @@ def cmd_maj(seul=None):
             poser(p, version)
             faits.append("%s : sort de %s %s et devient un plugin, branché en version %s (pour t'en passer : déplace plugins/%s dans archives/)"
                          % (nom, origine, seuil, version, nom))
-    # ce qui vient d'être posé entre dans le prochain commit (celui de la fusion, après un « git pull socle main »)
+    # ce qui vient d'être posé entre dans le prochain commit (celui de la fusion, par « synchro.sh maj »)
     for nom in cat:
         if (not seul or nom == seul) and os.path.isdir(os.path.join(PLUGINS, nom)):
             git("add", "-A", "--", "plugins/" + nom)

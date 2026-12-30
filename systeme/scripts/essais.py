@@ -128,6 +128,55 @@ def essais_premiere_sauvegarde(copie, base):
         git(copie, "remote", "set-url", "prive", os.path.join(base, "prive.git"))
 
 
+def essais_sans_depot(copie, base):
+    """Le cas de qui n'a pas de dépôt privé : la sauvegarde garde le travail sur la machine, et la mise à jour
+    du socle passe par-dessus des fichiers personnalisés, jamais enregistrés, sans nom ni e-mail réglés dans Git."""
+    local, amont = os.path.join(base, "sans-depot"), os.path.join(base, "socle-amont")
+    for cible in (local, amont):
+        git(base, "clone", "-q", copie, cible)
+    git(local, "remote", "remove", "origin")
+    env = dict(os.environ, HOME=base, XDG_CONFIG_HOME=base, GIT_CONFIG_NOSYSTEM="1", PYTHON=sys.executable)
+    for cle in [c for c in env if c.startswith("GIT_AUTHOR") or c.startswith("GIT_COMMITTER")]:
+        env.pop(cle)
+
+    def synchro(*args):
+        return lancer(["bash", "systeme/scripts/synchro.sh", *args], local, env=env)
+
+    def compte():
+        return int(git(local, "rev-list", "--count", "HEAD")[1] or 0)
+
+    avant = compte()
+    ecrire(local, os.path.join("journal", "log.md"), "- essai · sans dépôt\n", ajouter=True)
+    code, sortie = synchro("envoyer")
+    essai("sauvegarde : sans dépôt privé, le travail est enregistré sur la machine", code == 0 and compte() == avant + 1, sortie)
+
+    # le socle avance sur le même fichier, à un autre endroit
+    ecrire(amont, "AGENTS.md", "\nLigne de la prochaine version.\n", ajouter=True)
+    for args in (("config", "user.name", "Essai"), ("config", "user.email", "essai@example.invalid"),
+                 ("config", "commit.gpgsign", "false"), ("commit", "-qam", "Prochaine version")):
+        git(amont, *args)
+    git(local, "remote", "add", "socle", amont)
+    agents = os.path.join(local, "AGENTS.md")
+    with open(agents, encoding="utf-8") as f:
+        texte = f.read()
+    ecrire(local, "AGENTS.md", texte.replace("- Ton rôle :", "- Ton rôle (essai) :", 1))
+    code, sortie = synchro("maj")
+    with open(agents, encoding="utf-8") as f:
+        texte = f.read()
+    essai("mise à jour : elle passe sur un travail jamais enregistré, et garde les deux côtés",
+          "socle : mis à jour" in sortie and "Ton rôle (essai)" in texte and "prochaine version" in texte, sortie)
+
+    # un vrai conflit : la même ligne changée des deux côtés
+    ecrire(amont, "AGENTS.md", texte.replace("Ligne de la prochaine version.", "Ligne du socle."))
+    git(amont, "commit", "-qam", "Conflit")
+    ecrire(local, "AGENTS.md", texte.replace("Ligne de la prochaine version.", "Ma ligne à moi."))
+    code, sortie = synchro("maj")
+    with open(agents, encoding="utf-8") as f:
+        apres = f.read()
+    essai("mise à jour : un conflit ne change rien et nomme le fichier",
+          code == 1 and "AGENTS.md" in sortie and "Ma ligne à moi." in apres and "<<<<" not in apres, sortie)
+
+
 def essais_syntaxe(copie):
     """Les scripts du socle doivent se compiler sans SyntaxWarning (Python 3.12+)."""
     mauvais = []
@@ -362,6 +411,7 @@ def main():
         essais_routines(copie, base)
         essais_sauvegarde(copie, prive)
         essais_premiere_sauvegarde(copie, base)
+        essais_sans_depot(copie, base)
         essais_journal(copie)
         essais_alerte(copie, base)
         essais_relecture(copie)
