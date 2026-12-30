@@ -335,3 +335,9 @@ Les choix qui ont façonné le socle, et leur pourquoi. Une entrée par décisio
 - **Décision.** `synchro.sh maj` met à jour le socle et les plugins : il enregistre d'abord le travail en cours, fusionne, refait les fichiers générés et vérifie ; un conflit ne change rien et nomme les fichiers. `synchro.sh enregistrer` garde le travail dans Git sur la machine ; l'installation finit par là. Sans dépôt privé, la sauvegarde de nuit enregistre sur la machine, et ce n'est plus un échec. Sans nom ni e-mail dans Git, le script signe « AIOS ».
 - **Pourquoi.** Un essai du README à la première nuit : `git pull socle main` s'arrêtait chez qui n'avait jamais rien enregistré (tous ceux qui n'ont pas de dépôt privé), puis, une fois le travail enregistré, faute de réglage de fusion.
 - **Écarté.** Régler `pull.rebase` à l'installation : ça ne répare ni le travail pas enregistré, ni les AIOS déjà installés.
+
+## 2026-12-30 · Une poubelle dans l'outbox
+
+- **Décision.** La validation de nuit vide `outbox/` de ce qui ne sert plus. Un fichier dont la fiche est close la rejoint, même si elle en a plusieurs ou ne le cite que dans son texte ; les liens et la ligne d'`_images.md` suivent. Un double exact, ou un fichier qu'aucune fiche ne cite depuis plus de 7 jours, passe dans `outbox/poubelle/`. L'utilisateur la parcourt et la vide ; aucun script n'y supprime rien.
+- **Pourquoi.** Dans une installation réelle, 24 fichiers restaient dans `outbox/`, certains depuis six semaines : seul le premier fichier du champ `fichier` revenait, et rien ne signalait les autres.
+- **Écarté.** Supprimer tout seul. Une question par fichier : trop de questions pour des restes.
