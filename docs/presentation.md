@@ -358,7 +358,7 @@ L'onglet « Fichiers » est un éditeur des fichiers du workspace. On l'ouvre au
 - **Enregistrer** (le bouton, ou ⌘ S, ou Ctrl S) met la date du jour dans le champ `maj` et relance `index.py` : les index et les vues suivent tout de suite.
 - **Les garde-fous.** L'éditeur n'ouvre rien hors du workspace, rien de caché, rien qui ressemble à un secret. Les fichiers générés (`_index.md`, `vues/`, `outbox/index.html`) et ceux qui ne sont pas en UTF-8 sont en lecture seule. Si un agent ou une routine change le fichier pendant que tu l'as ouvert, il se recharge seul quand tu n'as rien modifié ; sinon, l'enregistrement te demande quelle version garder.
 
-**Les commentaires.** Surligne un passage, puis « Commenter » : ta remarque attend dans `systeme/bureau/commentaires.json`, sans toucher au texte. « Envoyer à l'agent » prépare la demande à coller dans la discussion.
+**Les commentaires.** Surligne un passage, puis « Commenter » : ta remarque attend dans `systeme/bureau/commentaires.json`, sans toucher au texte. « Envoyer à l'agent » prépare la demande à coller dans la discussion. Sinon, ton agent te les annonce au début de la session suivante et propose de les traiter.
 
 L'éditeur ne crée, ne renomme et ne supprime aucun fichier : ranger reste le travail de `classer` et du rangement de nuit.
 
