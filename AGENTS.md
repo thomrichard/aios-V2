@@ -39,7 +39,7 @@ Aucun pour l'instant.
 
 <!-- Fin des projets actifs -->
 
-Un projet vit dans `projets/<slug>.md` (gabarit : `systeme/gabarits/projet.md`) ; il apparaît ici tant que son statut n'est pas un statut de fin. On ne l'écrit jamais ici.
+Un projet vit dans `projets/<slug>.md` (gabarit : `systeme/gabarits/projet.md`) ; il apparaît ici tant que son statut n'est pas un statut de fin. On ne l'écrit jamais ici. Pour le clore ou le rouvrir : `python3 systeme/scripts/projet.py clore <slug>` (ou `rouvrir`) ; dis d'abord à l'utilisateur les tâches encore ouvertes (`--essai` les liste).
 
 Une décision vaut pour un projet : elle vit dans sa fiche, partie « Décisions ». Une règle vaut pour tout le workspace et dure : elle va dans `journal/regles.md`.
 

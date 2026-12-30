@@ -341,3 +341,9 @@ Les choix qui ont façonné le socle, et leur pourquoi. Une entrée par décisio
 - **Décision.** La validation de nuit vide `outbox/` de ce qui ne sert plus. Un fichier dont la fiche est close la rejoint, même si elle en a plusieurs ou ne le cite que dans son texte ; les liens et la ligne d'`_images.md` suivent. Un double exact, ou un fichier qu'aucune fiche ne cite depuis plus de 7 jours, passe dans `outbox/poubelle/`. L'utilisateur la parcourt et la vide ; aucun script n'y supprime rien.
 - **Pourquoi.** Dans une installation réelle, 24 fichiers restaient dans `outbox/`, certains depuis six semaines : seul le premier fichier du champ `fichier` revenait, et rien ne signalait les autres.
 - **Écarté.** Supprimer tout seul. Une question par fichier : trop de questions pour des restes.
+
+## 2026-12-30 · Clore un projet, une action du socle
+
+- **Décision.** `systeme/scripts/projet.py clore <slug>` clôt un projet, `rouvrir` le remet en cours : le statut et `maj` changent, rien d'autre, et le script dit les tâches encore ouvertes. Règle générale : une action sur les fiches vit dans le socle ; l'interface et les plugins lancent la même commande.
+- **Pourquoi.** Fermer un projet demandait d'écrire `statut: clos` à la main dans l'en-tête. Et une action écrite dans un écran disparaît avec lui, ou se réécrit autrement dans le suivant.
+- **Écarté.** Le bouton seul, écrit dans l'interface : l'agent et les autres plugins ne l'auraient pas eu.

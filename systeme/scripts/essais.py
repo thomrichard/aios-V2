@@ -441,6 +441,33 @@ def essais_portes(copie):
     os.remove(os.path.join(copie, "systeme", "bureau", "points", "2000-01-01.md"))
 
 
+def essais_projet(copie):
+    """Clore et rouvrir un projet, sans interface ni plugin."""
+    rel, chemin = "projets/essai-salon.md", os.path.join(copie, "projets", "essai-salon.md")
+    texte = ("---\ntype: projet\nresume: Un salon d'essai\nstatut: actif\ndomaine: operations\nprochaine_etape: Ranger\ncree: 2026-01-02\n"
+             "maj: 2026-01-02\n---\n# Salon\nLe mot statut: actif reste ici.\n\n## Tâches\n- [x] Réserver\n- [ ] Ranger le stand\n")
+    ecrire(copie, rel, texte)
+
+    def lire(p=chemin):
+        with open(p, encoding="utf-8") as f:
+            return f.read()
+
+    code, sortie = script(copie, "projet.py", "clore", "essai-salon", "--essai")
+    essai("projet : --essai ne change rien et dit les tâches ouvertes", code == 0 and lire() == texte and "Ranger le stand" in sortie, sortie)
+    code, sortie = script(copie, "projet.py", "clore", "essai-salon")
+    jour = datetime.date.today().isoformat()
+    attendu = texte.replace("statut: actif\ndomaine", "statut: clos\ndomaine").replace("maj: 2026-01-02", f"maj: {jour}")
+    essai("projet : clore ne change que le statut et maj, et le sort des projets actifs",
+          code == 0 and lire() == attendu and "essai-salon" not in lire(os.path.join(copie, "AGENTS.md")), sortie)
+    code, sortie = script(copie, "projet.py", "rouvrir", rel)
+    essai("projet : rouvrir le remet dans les projets actifs",
+          code == 0 and "statut: actif\ndomaine" in lire() and "essai-salon" in lire(os.path.join(copie, "AGENTS.md")), sortie)
+    refus = [script(copie, "projet.py", "clore", x)[0] for x in ("n-existe-pas", "../AGENTS", "_index")]
+    essai("projet : ce qui n'est pas un projet est refusé", all(refus), str(refus))
+    os.remove(chemin)
+    script(copie, "index.py")
+
+
 def main():
     base = tempfile.mkdtemp(prefix="aios-essais-")
     try:
@@ -455,6 +482,7 @@ def main():
         essais_alerte(copie, base)
         essais_relecture(copie)
         essais_portes(copie)
+        essais_projet(copie)
     finally:
         if "--garder" in sys.argv[1:]:
             print(f"Copie gardée : {base}")
