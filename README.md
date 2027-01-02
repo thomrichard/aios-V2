@@ -9,7 +9,7 @@ Pour comprendre ce qu'est AIOS, comment il marche et pourquoi il est fait ainsi 
 
 Dans Claude Code (ou un autre agent qui a accès à tes fichiers), donne l'adresse du socle et ton profil :
 
-> Installe-moi l'AIOS : https://github.com/thomrichard/aios-V2. Mon profil est ici : <chemin du fichier>. Installe-le dans <dossier>.
+> Installe-moi l'AIOS : https://github.com/thomrichard/aios-socle. Mon profil est ici : <chemin du fichier>. Installe-le dans <dossier>.
 
 L'agent fait tout : il récupère le socle, dépose ton profil dans `inbox/` et lance l'installation. Sans profil, il te pose les questions.
 

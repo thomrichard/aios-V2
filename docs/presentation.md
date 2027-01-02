@@ -157,7 +157,7 @@ Chaque réponse est notée au fur et à mesure dans une fiche. Une question sans
 
 On donne à son agent l'adresse du socle et son profil :
 
-> Installe-moi l'AIOS : https://github.com/thomrichard/aios-V2. Mon profil est ici : <chemin du fichier>. Installe-le dans <dossier>.
+> Installe-moi l'AIOS : https://github.com/thomrichard/aios-socle. Mon profil est ici : <chemin du fichier>. Installe-le dans <dossier>.
 
 L'agent récupère le socle, dépose le profil dans l'inbox et lance l'installation. Il reprend chaque réponse, la montre bloc par bloc pour validation, puis ne pose que les questions restées sans réponse. Il remplit `AGENTS.md`, crée un routeur par domaine (une fiche courte qui dit où vit quoi dans ce domaine), vérifie le workspace, et termine par un résumé de ce qui reste « À définir ».
 

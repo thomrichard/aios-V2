@@ -14,7 +14,8 @@
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 
-est_le_socle() { git remote get-url "$1" 2>/dev/null | grep -qiE 'thomrichard/aios-v2(\.git)?/?$'; }
+# Le socle s'appelait « aios-V2 » avant janvier 2027 : les deux noms comptent, une ancienne copie garde l'ancien.
+est_le_socle() { git remote get-url "$1" 2>/dev/null | grep -qiE 'thomrichard/aios-(socle|v2)(\.git)?/?$'; }
 DEPOT=""
 if git remote get-url prive >/dev/null 2>&1; then DEPOT=prive
 elif git remote get-url origin >/dev/null 2>&1 && ! est_le_socle origin; then DEPOT=origin; fi
@@ -110,7 +111,7 @@ mettre_a_jour() {
   # Un clone jamais renommé : le socle s'appelle encore « origin ».
   if ! git remote get-url socle >/dev/null 2>&1; then
     if est_le_socle origin; then git remote rename origin socle >/dev/null 2>&1; fi
-    git remote get-url socle >/dev/null 2>&1 || { echo "le distant « socle » manque : git remote add socle https://github.com/thomrichard/aios-V2"; return 1; }
+    git remote get-url socle >/dev/null 2>&1 || { echo "le distant « socle » manque : git remote add socle https://github.com/thomrichard/aios-socle"; return 1; }
   fi
   git fetch -q socle main || { echo "GitHub injoignable : rien n'a changé"; return 1; }
   if git merge-base --is-ancestor socle/main HEAD; then
